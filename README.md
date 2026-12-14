@@ -115,7 +115,7 @@ npx eas build --platform ios --profile preview
 
 The interface is white, light green, and black. White `#FFFFFF` is the page, light green `#DDF3BC` and `#F3FAE8` mark panels, pills, and the selected tab, and black `#111311` is text and primary buttons. The logo's lime `#A8E60F` is used only as a small accent (the + icon, shop headline). The values are in `src/ui/theme.ts`.
 
-**App icon.** The icon is the owner's wave symbol. `assets/brand/mova-wave.svg` is its vector (lime `#BEE639`), drawn to match `assets/legacy/logo-original.png`. `node scripts/build-icons.mjs` renders `assets/icon.png`, `icon-rounded.png`, `adaptive-icon.png` (foreground inside Android's safe zone, on charcoal `#141414`), `adaptive-icon-monochrome.png` (Android 13 themed icon), `splash.png` (on charcoal) and `favicon.png` from it, with a heavier line so the icon reads at small sizes. The colour may change once the owner picks a palette.
+**App icon.** The icon is the owner's wave symbol. `assets/brand/mova-wave.svg` is its vector (lime `#BEE639`), drawn to match `assets/legacy/logo-original.png`. `node scripts/build-icons.mjs` renders `assets/icon.png`, `icon-rounded.png`, `adaptive-icon.png` (foreground inside Android's safe zone, on charcoal `#141414`), `adaptive-icon-monochrome.png` (Android 13 themed icon), `splash.png` (on charcoal) and `favicon.png` from it, with a heavier line so the icon reads at small sizes. The owner chose this lime on 14 December 2026.
 
 **Wordmark.** These references from the owner are kept unedited:
 
