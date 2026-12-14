@@ -55,6 +55,7 @@ export default function Profile() {
   const hasCover = Boolean(user.coverUrl);
 
   async function importGpx(file: File) {
+    if (!user) return;
     setBusyImport(true);
     setDistanceNote(null);
     try {

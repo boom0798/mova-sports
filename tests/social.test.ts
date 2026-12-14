@@ -239,3 +239,13 @@ describe('demo: court owner account', () => {
     expect(await api.listMyBookings()).toHaveLength(0);
   });
 });
+
+describe('crash screen', () => {
+  it('shows the raw error only to developers', async () => {
+    const { crashDetail } = await import('../src/domain/crash');
+    expect(crashDetail(new Error('relation "payments" does not exist'), false)).toBeNull();
+    expect(crashDetail(new Error('boom'), true)).toBe('boom');
+    expect(crashDetail('plain', true)).toBe('plain');
+    expect(crashDetail({}, true)).toBeNull();
+  });
+});
