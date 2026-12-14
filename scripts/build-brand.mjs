@@ -1,6 +1,6 @@
 // Builds the wordmark and link preview from the wave logo without redrawing it.
 // assets/logo-original.png  wave mark and MOVA wordmark on white
-// App icons, splash and favicon come from the running-figure mark: see scripts/build-icons.mjs.
+// App icons, splash and favicon come from the wave symbol: see scripts/build-icons.mjs.
 import sharp from 'sharp';
 
 const LOGO = 'assets/logo-original.png';

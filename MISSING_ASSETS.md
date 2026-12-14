@@ -11,6 +11,6 @@ https://cursor.com/codebase/jomarie-granada/mova-sports
 
 To restore it, download this exact file from the Origin repo and put it at the path above. Please do not redraw, regenerate, or resize it. Until then, `scripts/build-brand.mjs` fails. The app itself does not need it, because `assets/wordmark.png` and `public/og.png` are already in the repo.
 
-The app icon files (`icon.png`, `icon-rounded.png`, `adaptive-icon.png`) were also missing from the copy. They are now built from the running-figure mark by `scripts/build-icons.mjs`, so they are no longer needed from Origin.
+The app icon files (`icon.png`, `icon-rounded.png`, `adaptive-icon.png`) were also missing from the copy. They are now built from the wave symbol by `scripts/build-icons.mjs`, so they are no longer needed from Origin.
 
 Every other file in this repo matches its Origin blob SHA.

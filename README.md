@@ -115,7 +115,7 @@ npx eas build --platform ios --profile preview
 
 The interface is white, light green, and black. White `#FFFFFF` is the page, light green `#DDF3BC` and `#F3FAE8` mark panels, pills, and the selected tab, and black `#111311` is text and primary buttons. The logo's lime `#A8E60F` is used only as a small accent (the + icon, shop headline). The values are in `src/ui/theme.ts`.
 
-**App icon.** The icon is the owner's lime running-figure mark. `assets/brand/mova-mark.svg` is its vector (lime `#CEFD55`), drawn to match `assets/legacy/figure/logo-original.png`. `node scripts/build-icons.mjs` renders `assets/icon.png`, `icon-rounded.png`, `adaptive-icon.png` (foreground inside Android's safe zone, on black), `adaptive-icon-monochrome.png` (Android 13 themed icon), `splash.png` (on black) and `favicon.png` from it.
+**App icon.** The icon is the owner's wave symbol. `assets/brand/mova-wave.svg` is its vector (lime `#BEE639`), drawn to match `assets/legacy/logo-original.png`. `node scripts/build-icons.mjs` renders `assets/icon.png`, `icon-rounded.png`, `adaptive-icon.png` (foreground inside Android's safe zone, on charcoal `#141414`), `adaptive-icon-monochrome.png` (Android 13 themed icon), `splash.png` (on charcoal) and `favicon.png` from it, with a heavier line so the icon reads at small sizes. The colour may change once the owner picks a palette.
 
 **Wordmark.** These references from the owner are kept unedited:
 
@@ -129,7 +129,7 @@ The interface is white, light green, and black. White `#FFFFFF` is the page, lig
 | `assets/wordmark.png` | The logo cropped to its artwork, with the white paper made transparent. Header and sign-in. |
 | `public/og.png` | The logo on white, for link previews. |
 
-The original running-figure image is in `assets/legacy/figure/`, and the first wave symbol is in `assets/legacy/`.
+The earlier lime-figure logo is in `assets/legacy/figure/`, and the first wave symbol (the app icon's source) is in `assets/legacy/`.
 
 Sample photos in `assets/samples/` are Unsplash images used only as editable stand-ins. They are not photos of MOVA members or Davao events. Replace any of them in the app (profile photo, cover, meetup cover, community banner, gallery). In demo mode the replacement stays on this device. In live mode it uploads to the `post-media` bucket.
 
