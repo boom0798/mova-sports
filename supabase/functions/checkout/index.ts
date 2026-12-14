@@ -55,6 +55,11 @@ Deno.serve(async (req) => {
     }
     await admin.from("payment_events").insert({ provider_event_id: `demo:${payment.id}`, payment_id: payment.id, status: "paid" });
     await admin.from("payments").update({ status: "paid", channel: body.channel, simulated: true }).eq("id", payment.id);
+    if (payment.kind === "session") {
+      // A priced session only seats players with a paid payment; take the seat now.
+      const seated = await admin.rpc("confirm_session_payment", { p_payment_id: payment.id });
+      if (seated.error) return json({ error: seated.error.message }, 409);
+    }
     return json({ payment: { ...payment, status: "paid" }, duplicate: false });
   }
 
@@ -123,24 +128,43 @@ Deno.serve(async (req) => {
   if (!paymongo && !xendit) {
     return json({ ...inserted.data, label: body.kind, simulated: true });
   }
-  const secret = provider === "xendit" ? xendit : paymongo;
-  const endpoint = provider === "xendit" ? "https://api.xendit.co/v2/invoices" : "https://api.paymongo.com/v1/checkout_sessions";
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      authorization: provider === "xendit" ? `Basic ${btoa(`${secret}:`)}` : `Basic ${btoa(`${secret}:`)}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      data: {
-        attributes: {
-          line_items: [{ amount: (body.kind === "plus" || body.kind === "merch" ? priced.subtotal : priced.total) * 100, currency: "PHP", name: "MOVA", quantity: 1 }],
-          payment_method_types: [body.channel === "maya" ? "paymaya" : "gcash"],
-          description: `MOVA ${body.kind}`,
+  const key = provider === "xendit" ? xendit : paymongo;
+  if (!key) return json({ error: `Payments are set to ${provider}, but its secret key is missing.` }, 500);
+  const payment = inserted.data;
+  const charge = payment.total;
+  const label = `MOVA ${body.kind}`;
+  const returnUrl = Deno.env.get("PAYMENTS_RETURN_URL");
+  // Each provider gets its own request shape, carrying the MOVA payment id so the webhook can match it.
+  const response = provider === "xendit"
+    ? await fetch("https://api.xendit.co/v2/invoices", {
+      method: "POST",
+      headers: { authorization: `Basic ${btoa(`${key}:`)}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        external_id: payment.id,
+        amount: charge,
+        currency: "PHP",
+        description: label,
+        payment_methods: [body.channel === "maya" ? "PAYMAYA" : "GCASH"],
+        ...(returnUrl ? { success_redirect_url: returnUrl, failure_redirect_url: returnUrl } : {}),
+      }),
+    })
+    : await fetch("https://api.paymongo.com/v1/checkout_sessions", {
+      method: "POST",
+      headers: { authorization: `Basic ${btoa(`${key}:`)}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        data: {
+          attributes: {
+            line_items: [{ amount: charge * 100, currency: "PHP", name: label, quantity: 1 }],
+            payment_method_types: [body.channel === "maya" ? "paymaya" : "gcash"],
+            description: label,
+            reference_number: payment.id,
+            metadata: { payment_id: payment.id },
+            ...(returnUrl ? { success_url: returnUrl, cancel_url: returnUrl } : {}),
+          },
         },
-      },
-    }),
-  });
+      }),
+    });
+  if (!response.ok) return json({ error: "The payment provider did not start a checkout. Try again." }, 502);
   const providerBody = await response.json().catch(() => ({}));
   return json({ ...inserted.data, provider: providerBody, simulated: false });
 });
