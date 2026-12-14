@@ -136,12 +136,12 @@ function Headline({ value }: { value: string }) {
 function ProductCard({ product, onOpen }: { product: ShopProduct; onOpen: (id: string, color: string) => void }) {
   const [color, setColor] = useState(product.colors[0]?.name ?? 'Black');
   const variant = product.colors.find((item) => item.name === color) ?? product.colors[0];
-  const hex = variant?.hex ?? '#E7F0D8';
+  const hex = variant?.hex ?? colors.lime;
   const photo = imageFor(product, color);
   return (
     <View style={styles.card}>
       <Pressable accessibilityRole="button" accessibilityLabel={product.name} onPress={() => onOpen(product.id, color)}>
-        <View style={[styles.photo, { backgroundColor: photo ? '#E8E8E8' : hex }]}>
+        <View style={[styles.photo, { backgroundColor: photo ? colors.photoBg : hex }]}>
           {photo ? <RemoteImage url={photo} style={styles.photoImage} resizeMode="contain" label={`${product.name} ${color}`} /> : <Text style={[styles.photoLabel, { color: inkFor(hex) }]}>{product.type}</Text>}
           {product.isNew ? <Text style={styles.badge}>NEW</Text> : null}
         </View>
@@ -167,37 +167,37 @@ function ProductCard({ product, onOpen }: { product: ShopProduct; onOpen: (id: s
 const styles = StyleSheet.create({
   content: { paddingBottom: 120 },
   promo: { ...text(12, '700', colors.primaryInk), backgroundColor: colors.primary, textAlign: 'center', paddingVertical: 8, paddingHorizontal: 12 },
-  hero: { height: 360, backgroundColor: '#10140C', justifyContent: 'flex-end', overflow: 'hidden' },
+  hero: { height: 360, backgroundColor: colors.text, justifyContent: 'flex-end', overflow: 'hidden' },
   heroImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   heroShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,12,8,0.55)' },
   heroCopy: { padding: 16, gap: 8 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brand: { ...text(12, '700', '#F7FBF2'), letterSpacing: 1.4 },
-  headline: { fontFamily: shopDisplay, fontStyle: 'italic', fontWeight: '800', fontSize: 40, lineHeight: 40, color: '#F7FBF2' },
+  brand: { ...text(12, '700', colors.onDark), letterSpacing: 1.4 },
+  headline: { fontFamily: shopDisplay, fontStyle: 'italic', fontWeight: '800', fontSize: 40, lineHeight: 40, color: colors.onDark },
   headlineLime: { color: colors.brand },
-  subline: { ...text(14, '500', '#F7FBF2'), lineHeight: 20 },
+  subline: { ...text(14, '500', colors.onDark), lineHeight: 20 },
   categories: { paddingHorizontal: 12, paddingVertical: 14, gap: 10 },
-  tile: { width: 148, height: 168, borderRadius: 16, overflow: 'hidden', backgroundColor: '#141414', justifyContent: 'flex-end', padding: 10 },
+  tile: { width: 148, height: 168, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.text, justifyContent: 'flex-end', padding: 10 },
   tileOn: { borderWidth: 2, borderColor: colors.brand },
   tileImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   tileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.35)' },
-  tileName: { ...text(13, '800', '#FFFFFF') },
+  tileName: { ...text(13, '800', colors.onDark) },
   tileShop: { ...text(12, '700', colors.brand) },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 16, paddingBottom: 8 },
-  kicker: { ...text(11, '700', colors.muted), letterSpacing: 0.6 },
+  kicker: { ...text(12, '700', colors.muted), letterSpacing: 0.6 },
   section: { fontFamily: shopDisplay, fontStyle: 'italic', fontWeight: '800', fontSize: 26, color: colors.text },
   viewAll: { ...text(13, '700', colors.text) },
   empty: { ...text(14, '500', colors.muted), paddingHorizontal: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 10, gap: 10 },
-  card: { width: '47%', backgroundColor: '#FFFFFF', borderRadius: 16, padding: 8, gap: 4 },
-  photo: { height: 168, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#E8E8E8' },
+  card: { width: '47%', backgroundColor: colors.bgRaised, borderRadius: 16, padding: 8, gap: 4 },
+  photo: { height: 168, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: colors.photoBg },
   photoImage: { width: '100%', height: '100%' },
   photoLabel: { ...text(13, '700'), textAlign: 'center', paddingHorizontal: 8 },
-  badge: { position: 'absolute', top: 8, left: 8, backgroundColor: colors.lime, color: colors.limeInk, ...text(10, '800', colors.limeInk), paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' },
+  badge: { position: 'absolute', top: 8, left: 8, backgroundColor: colors.lime, color: colors.limeInk, ...text(12, '800', colors.limeInk), paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' },
   name: { ...text(14, '700') },
   price: { ...text(13, '600', colors.muted) },
   swatches: { flexDirection: 'row', gap: 6, paddingTop: 4, paddingBottom: 4 },
-  swatch: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: '#D5E3C4' },
-  swatchOn: { borderColor: '#141414', borderWidth: 2 },
+  swatch: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.field },
+  swatchOn: { borderColor: colors.text, borderWidth: 2 },
   admin: { padding: 16, gap: 8 },
 });

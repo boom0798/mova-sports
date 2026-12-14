@@ -36,7 +36,7 @@ export default function Rankings() {
           {board.data?.map((row, index) => (
             <View key={row.userId} style={styles.row}>
               <Text style={styles.rank}>{index + 1}</Text>
-              <Avatar name={row.displayName} color="#BEE639" size={36} />
+              <Avatar name={row.displayName} color={colors.brand} size={36} />
               <View style={styles.flex}>
                 <Text style={styles.name} onPress={() => router.push(`/(main)/user/${row.userId}`)}>
                   {row.displayName}
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 32 },
   title: { ...text(28, '700') },
   lead: { ...text(15, '600') },
-  note: { backgroundColor: '#24300F', borderRadius: 12, padding: 12, gap: 8 },
+  note: { backgroundColor: colors.text, borderRadius: 12, padding: 12, gap: 8 },
   noteText: { ...text(13, '500', colors.text), lineHeight: 19 },
   list: { gap: 10 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },

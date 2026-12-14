@@ -55,6 +55,7 @@ export default function Profile() {
   const hasCover = Boolean(user.coverUrl);
 
   async function importGpx(file: File) {
+    if (!user) return;
     setBusyImport(true);
     setDistanceNote(null);
     try {
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
     right: 10,
     top: 10,
     zIndex: 2,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgRaised,
     borderRadius: 999,
     overflow: 'hidden',
     paddingHorizontal: 10,
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
   statLabel: { ...text(12, '600', colors.muted) },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
   day: { alignItems: 'center', gap: 4 },
-  dayLabel: { ...text(11, '600', colors.muted) },
+  dayLabel: { ...text(12, '600', colors.muted) },
   dayNum: { ...text(14, '700') },
   dayOn: { backgroundColor: colors.lime, borderRadius: 8, overflow: 'hidden', paddingHorizontal: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.limeInk },
@@ -296,6 +297,6 @@ const styles = StyleSheet.create({
   sourceTitle: { ...text(14, '700') },
   sourceBody: { ...text(13, '500', colors.muted), lineHeight: 18 },
   owner: { backgroundColor: colors.primary, borderRadius: 20, padding: 16, gap: 8 },
-  ownerTitle: { ...text(17, '700', '#FFFFFF') },
-  ownerBody: { ...text(14, '400', '#D9E2D0'), lineHeight: 20 },
+  ownerTitle: { ...text(17, '700', colors.onDark) },
+  ownerBody: { ...text(14, '400', colors.onDarkMuted), lineHeight: 20 },
 });
