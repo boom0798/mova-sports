@@ -243,6 +243,16 @@ describe('migrations', () => {
       expect(source).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}/);
     }
   });
+  it('lets only a community owner or steward change roles, even for non-members', () => {
+    const sql = readFileSync(join(root, 'supabase/migrations/0011_role_check_fix.sql'), 'utf8');
+    expect(sql).toMatch(/coalesce\(v_actor, ''\) <> 'owner'/);
+  });
+
+  it('prices checkout on the server and keeps simulated payments switched off by default', () => {
+    const source = readFileSync(join(root, 'supabase/functions/checkout/index.ts'), 'utf8');
+    expect(source).not.toMatch(/body\.subtotal/);
+    expect(source).toMatch(/ALLOW_SIMULATED_PAYMENTS"\) !== "true"/);
+  });
 });
 
 function walk(dir: string): string[] {
