@@ -2,16 +2,15 @@
 
 This copy of the MOVA source comes from Cursor Origin, PR #2 head `4840771` (branch `cursor/profile-cover-distance-9a7c`).
 
-Four image files could not be copied over byte-for-byte, because the tool used to read them from Origin cut off files larger than about 256 KB, and no identical copy was found elsewhere. They are still in the Cursor Origin repo:
+One image file could not be copied over byte-for-byte, because the tool used to read it from Origin cut off files larger than about 256 KB, and no identical copy was found elsewhere. It is still in the Cursor Origin repo:
 https://cursor.com/codebase/jomarie-granada/mova-sports
 
 | File | Origin blob SHA | Size (bytes) | Used for |
 | --- | --- | --- | --- |
-| `assets/logo-original.png` | `2f2fecf5b80cfcd9454b1985b63fd27284cbbfde` | 1028927 | Brand source of truth (wave mark + MOVA wordmark); input to `scripts/build-brand.mjs` |
-| `assets/icon.png` | `5e10fb9246116a83879c97759df18d97c1947936` | 700743 | App icon (`expo.icon` in `app.json`) |
-| `assets/icon-rounded.png` | `b9eedc1bf73a84ef5aa2a41d98857abcb6065dd9` | 785429 | Rounded icon |
-| `assets/adaptive-icon.png` | `3cb74f65dbf03885a59b339c2c984c432529084f` | 565270 | Android adaptive icon foreground (`expo.android.adaptiveIcon`) |
+| `assets/logo-original.png` | `2f2fecf5b80cfcd9454b1985b63fd27284cbbfde` | 1028927 | Wave logo source; input to `scripts/build-brand.mjs` (wordmark and link preview) |
 
-To restore them, download these exact files from the Origin repo and put them at the paths above. Please do not redraw, regenerate, or resize them. Until then, native (iOS/Android) builds and `scripts/build-brand.mjs` will fail because these files are missing. The web app does not use them.
+To restore it, download this exact file from the Origin repo and put it at the path above. Please do not redraw, regenerate, or resize it. Until then, `scripts/build-brand.mjs` fails. The app itself does not need it, because `assets/wordmark.png` and `public/og.png` are already in the repo.
+
+The app icon files (`icon.png`, `icon-rounded.png`, `adaptive-icon.png`) were also missing from the copy. They are now built from the wave symbol by `scripts/build-icons.mjs`, so they are no longer needed from Origin.
 
 Every other file in this repo matches its Origin blob SHA.
