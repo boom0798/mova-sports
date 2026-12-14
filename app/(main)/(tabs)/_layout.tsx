@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgRaised,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.line,
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     gap: 2,
     width: '92%',
     maxWidth: 460,
-    shadowColor: '#111311',
+    shadowColor: colors.text,
     shadowOpacity: 0.1,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 2 },
   iconWrap: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 999 },
   iconWrapOn: { backgroundColor: colors.lime },
-  label: { ...text(11, '600', colors.muted) },
-  labelOn: { ...text(11, '800', colors.text) },
+  label: { ...text(12, '600', colors.muted) },
+  labelOn: { ...text(12, '800', colors.text) },
   plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4 },
 });

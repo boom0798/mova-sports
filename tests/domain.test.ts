@@ -252,3 +252,29 @@ function walk(dir: string): string[] {
     return path.endsWith('.ts') || path.endsWith('.tsx') ? [path] : [];
   });
 }
+
+describe('readability and link previews', () => {
+  const ui = walk(join(root, 'src')).concat(walk(join(root, 'app'))).filter((file) => file.endsWith('.tsx'));
+
+  it('keeps every text size at 12px or larger', () => {
+    for (const file of ui) {
+      const source = readFileSync(file, 'utf8');
+      expect(source, file).not.toMatch(/\btext\((?:[0-9]|1[01])(?:\.\d+)?[,)]/);
+      expect(source, file).not.toMatch(/fontSize:\s*(?:[0-9]|1[01])(?:\.\d+)?\b/);
+    }
+  });
+
+  it('takes interface colors from the theme instead of one-off hex values', () => {
+    for (const file of ui) {
+      if (file.endsWith(join('ui', 'theme.ts')) || file.endsWith('+html.tsx')) continue;
+      const source = readFileSync(file, 'utf8').replace(/hex: '#[0-9A-Fa-f]{6}'/g, '');
+      expect(source, file).not.toMatch(/'#[0-9A-Fa-f]{6}'/);
+    }
+  });
+
+  it('gives shared links a full preview image address', () => {
+    const html = readFileSync(join(root, 'public/index.html'), 'utf8');
+    expect(html).toMatch(/property="og:image" content="https:\/\//);
+    expect(html).toMatch(/name="twitter:card" content="summary_large_image"/);
+  });
+});

@@ -7,7 +7,7 @@ import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Button, Field, Screen, Select } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
-import { colors, shopDisplay, text } from '../../../src/ui/theme';
+import { colors, colors as theme, shopDisplay, text } from '../../../src/ui/theme';
 
 const TYPES = ['T-shirt', 'Cap', 'Hoodie', 'Singlet', 'Shorts', 'Socks', 'Sports bra / Tank', 'Jersey', 'Paddle', 'Balls', 'Tumbler', 'Bag', 'Towel', 'Headband', 'Jump rope', 'Mat', 'Other'];
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'One size'];
@@ -59,7 +59,7 @@ export default function ProductScreen() {
 
   if (!admin && existing) {
     const variant = existing.colors.find((item) => item.name === color) ?? existing.colors[0];
-    const hex = variant?.hex ?? '#E7F0D8';
+    const hex = variant?.hex ?? theme.lime;
     const photo = imageFor(existing, variant?.name ?? color);
     const left = stockFor(existing, variant?.name ?? color, size);
     return (
@@ -185,14 +185,14 @@ export default function ProductScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, paddingBottom: 48 },
-  hero: { height: 280, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#E8E8E8' },
-  heroImage: { width: '100%', height: '100%', backgroundColor: '#E8E8E8' },
+  hero: { height: 280, borderRadius: 16, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: colors.photoBg },
+  heroImage: { width: '100%', height: '100%', backgroundColor: colors.photoBg },
   heroLabel: { ...text(18, '700'), textAlign: 'center' },
-  badge: { position: 'absolute', top: 12, left: 12, backgroundColor: colors.lime, ...text(11, '800', colors.limeInk), paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, overflow: 'hidden' },
+  badge: { position: 'absolute', top: 12, left: 12, backgroundColor: colors.lime, ...text(12, '800', colors.limeInk), paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, overflow: 'hidden' },
   title: { fontFamily: shopDisplay, fontStyle: 'italic', fontWeight: '800', fontSize: 32, color: colors.text },
   price: { ...text(20, '800') },
   note: { ...text(14, '500', colors.muted) },
   swatches: { flexDirection: 'row', gap: 8 },
-  swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: '#D5E3C4', overflow: 'hidden' },
-  swatchOn: { borderColor: '#141414', borderWidth: 2 },
+  swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: colors.field, overflow: 'hidden' },
+  swatchOn: { borderColor: colors.text, borderWidth: 2 },
 });

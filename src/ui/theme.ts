@@ -16,7 +16,21 @@ export const colors = {
   warn: '#8A6A12',
   chip: '#111311',
   link: '#2F6B14',
+  // Borders of things you type in or tap (fields, chips, outline buttons). 3:1 on white.
+  field: '#879779',
+  // Text and lines on the black panels (shop hero, owner and ask cards).
+  onDark: '#FFFFFF',
+  onDarkMuted: '#D9E2D0',
+  // Hours that are past or closed, and photo placeholders.
+  off: '#F4F5F2',
+  offLine: '#ECEEE8',
+  offText: '#8A9086',
+  photoBg: '#E8E8E8',
+  warnBg: '#F8E7B0',
 };
+
+// The smallest text size used anywhere in the app. Smaller is hard to read on a phone in daylight.
+export const MIN_TEXT = 12;
 
 export const sans = Platform.select({
   web: 'Outfit, "Avenir Next", "Trebuchet MS", sans-serif',
