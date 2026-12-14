@@ -1,0 +1,47 @@
+import { router } from 'expo-router';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useApp } from '../../../src/state/AppContext';
+import { useQuery } from '../../../src/state/useQuery';
+import { EventCard } from '../../../src/ui/cards';
+import { CitySwitch, EmptyState, ErrorState, IconButton, LoadingState, Screen, SportChips } from '../../../src/ui/components';
+import { colors, text } from '../../../src/ui/theme';
+
+export default function Events() {
+  const { api, city, setCity, sport, setSport, epoch, user } = useApp();
+  const events = useQuery(() => api.listEvents({ city, sport, when: 'upcoming' }), [city, sport, epoch, user?.id]);
+
+  return (
+    <Screen>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl tintColor={colors.link} refreshing={events.loading && !!events.data} onRefresh={events.reload} />}
+      >
+        <View style={styles.top}>
+          <Text style={styles.title}>Sessions</Text>
+          <IconButton label="Host" onPress={() => router.push('/(main)/create')} />
+        </View>
+        <Text style={styles.lead}>Times are shown in each session’s timezone. Capacity is real — a full list goes to the waitlist.</Text>
+        <CitySwitch city={city} onChange={setCity} />
+        <SportChips sport={sport} onChange={setSport} />
+        {events.loading && !events.data ? <LoadingState label="Loading sessions" /> : null}
+        {events.error ? <ErrorState message={events.error} onRetry={events.reload} /> : null}
+        {events.data && events.data.length === 0 ? (
+          <EmptyState title="Nothing on the calendar" body="Host a session with a place, a time, and a headcount." />
+        ) : null}
+        <View style={styles.list}>
+          {events.data?.map((event) => (
+            <EventCard key={event.id} event={event} onPress={() => router.push(`/(main)/event/${event.id}`)} />
+          ))}
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16, gap: 12, paddingBottom: 32 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  title: { ...text(28, '700') },
+  lead: { ...text(14, '400', colors.muted), lineHeight: 20 },
+  list: { gap: 12 },
+});

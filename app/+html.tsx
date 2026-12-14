@@ -1,0 +1,39 @@
+import { ScrollViewStyleReset } from 'expo-router/html';
+import type { ReactNode } from 'react';
+
+export default function Root({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>MOVA — Move. Meet. Belong.</title>
+        <meta name="theme-color" content="#FFFFFF" />
+        <meta name="description" content="Move. Meet. Belong. Social sports for Davao and Tagum." />
+        <meta property="og:title" content="MOVA — Move. Meet. Belong." />
+        <meta property="og:description" content="Move. Meet. Belong. Social sports for Davao and Tagum." />
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content="/og.png" />
+        <meta property="og:image:alt" content="MOVA lime mark on a pale green background" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="MOVA — Move. Meet. Belong." />
+        <meta name="twitter:description" content="Move. Meet. Belong. Social sports for Davao and Tagum." />
+        <meta name="twitter:image" content="/og.png" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Fraunces:opsz,wght@9..144,560;9..144,700&family=Outfit:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+        <ScrollViewStyleReset />
+        <style
+          dangerouslySetInnerHTML={{
+            __html: 'html, body, #root { height: 100%; background: #FFFFFF; } body { margin: 0; }',
+          }}
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
