@@ -36,6 +36,8 @@ npx expo export --platform web
 
 The static site lands in `dist/`.
 
+GitHub Actions runs the same three checks on every pull request and on each push to `main` (`.github/workflows/checks.yml`).
+
 ## Plug in Supabase
 
 1. Create a Supabase project.
