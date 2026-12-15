@@ -1,0 +1,10 @@
+{
+  "email": "paolo_reyes@demo.mova.app",
+  "pages": [
+    { "name": "1-home-prompt", "path": "/", "scroll": 380 },
+    { "name": "2-event-kudos", "path": "/event/past-pb-1", "scroll": 650 },
+    { "name": "3-kudos-given", "click": ["On time", "Good sport"], "role": "checkbox", "wait": 900 },
+    { "name": "4-profile-kudos", "path": "/profile", "scroll": 900 },
+    { "name": "5-player-kudos", "path": "/user/demo-maya" }
+  ]
+}
