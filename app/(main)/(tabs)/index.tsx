@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { totalUnread } from '../../../src/domain/chat';
 import { cityFeed } from '../../../src/domain/feed';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
 import { SPORTS, type Sport } from '../../../src/domain/types';
@@ -29,6 +30,15 @@ export default function Home() {
   const clubs = useQuery(() => api.listCommunities({ city, sport: 'all' }), [epoch, user?.id, city]);
   const notes = useQuery(() => (user ? api.listNotifications() : Promise.resolve([])), [epoch, user?.id]);
   const unread = (notes.data ?? []).filter((item) => !item.readAt).length;
+  const chats = useQuery(() => (user ? api.listChats() : Promise.resolve([])), [epoch, user?.id]);
+  const reloadChats = chats.reload;
+  const unreadChats = totalUnread(chats.data ?? []);
+  // Back from a conversation, the dot reflects what was just read.
+  useFocusEffect(
+    useCallback(() => {
+      reloadChats();
+    }, [reloadChats]),
+  );
 
   const upcoming = useMemo(
     () => (events.data ?? []).filter((event) => sport === 'all' || event.sport === sport).slice(0, 8),
@@ -70,6 +80,15 @@ export default function Home() {
         <View style={styles.top}>
           <Wordmark />
           <View style={styles.topRight}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={unreadChats ? `Messages, ${unreadChats} unread` : 'Messages'}
+              onPress={() => requireAuth(() => router.push('/(main)/chats'))}
+              style={styles.bell}
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.text} />
+              {unreadChats ? <View style={styles.dot} /> : null}
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={unread ? `Notifications, ${unread} unread` : 'Notifications'}
@@ -203,6 +222,7 @@ const styles = StyleSheet.create({
   bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgRaised, borderWidth: 1, borderColor: colors.line },
   badge: { position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { ...text(12, '800', colors.primaryInk) },
+  dot: { position: 'absolute', top: 9, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.bgRaised },
   ask: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.panelLine, borderRadius: 24, padding: 18, gap: 10, overflow: 'hidden' },
   askTitle: { ...heading(32, colors.onDark) },
   askKicker: { ...kicker(colors.brand) },

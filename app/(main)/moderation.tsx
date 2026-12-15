@@ -13,7 +13,7 @@ export default function Moderation() {
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.lead}>
-          Owners and moderators see reports for their communities. Stewards see the city queue. Hiding a post takes it off the pulse.
+          Owners and moderators see reports for their communities and their group chats. Hosts see reports from their session chats. Stewards see the city queue. Hide takes a post off the pulse, or a message out of its chat.
         </Text>
         {reports.loading && !reports.data ? <LoadingState label="Loading reports" /> : null}
         {reports.error ? <ErrorState message={reports.error} onRetry={reports.reload} /> : null}
