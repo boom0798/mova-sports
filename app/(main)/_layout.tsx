@@ -17,14 +17,16 @@ export default function MainLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.bg },
         headerTintColor: colors.text,
-        headerTitleStyle: { color: colors.text },
+        headerTitleStyle: { color: colors.text, fontWeight: '700' },
+        headerBackButtonDisplayMode: 'minimal',
+        animation: 'slide_from_right',
         contentStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="inbox" options={{ title: 'Inbox' }} />
-      <Stack.Screen name="create" options={{ title: 'Create', presentation: 'modal' }} />
+      <Stack.Screen name="create" options={{ title: 'Create', presentation: 'modal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
       <Stack.Screen name="community/new" options={{ title: 'New community' }} />
       <Stack.Screen name="community/[id]" options={{ title: 'Community' }} />

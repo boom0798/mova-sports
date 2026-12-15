@@ -7,7 +7,7 @@ import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
 import { Avatar, EmptyState, QueryStatus, Screen } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading } from '../../../src/ui/theme';
 
 const REACTIONS: { kind: ReactionKind; label: string }[] = [
   { kind: 'heart', label: 'Heart' },
@@ -113,7 +113,7 @@ export default function Feed() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, gap: 12 },
-  title: { ...text(28, '800') },
+  title: { ...heading(34) },
   lead: { ...text(14, '500', colors.muted), lineHeight: 20 },
   card: { backgroundColor: colors.bgRaised, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 8 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 16, overflow: 'hidden', minHeight: 140, backgroundColor: colors.bgSunken, justifyContent: 'flex-end' },
   photo: { width: '100%', height: 180 },
   thumb: { position: 'absolute', right: 8, bottom: 8, width: 72, height: 72, borderRadius: 12 },
-  distance: { position: 'absolute', left: 12, bottom: 12, ...text(32, '800', colors.onDark) },
+  distance: { position: 'absolute', left: 12, bottom: 12, ...heading(44, colors.onDark) },
   body: { ...text(15), lineHeight: 21 },
   map: { backgroundColor: colors.bgSunken, borderRadius: 14, padding: 12, gap: 4 },
   mapTitle: { ...text(14, '700') },

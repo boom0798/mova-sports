@@ -6,7 +6,7 @@ import { plusPerks } from '../../src/domain/payments';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, QueryStatus, Screen } from '../../src/ui/components';
-import { colors, text } from '../../src/ui/theme';
+import { colors, text, heading } from '../../src/ui/theme';
 
 export default function Plus() {
   const { api } = useApp();
@@ -38,8 +38,8 @@ export default function Plus() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 40 },
-  title: { ...text(28, '800') },
-  price: { ...text(22, '800') },
+  title: { ...heading(34) },
+  price: { ...heading(28) },
   lead: { ...text(15), lineHeight: 22 },
   card: { backgroundColor: colors.bgRaised, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 8 },
   item: { ...text(15) },

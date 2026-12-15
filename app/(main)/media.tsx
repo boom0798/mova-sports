@@ -5,7 +5,7 @@ import { MAX_ZOOM, MIN_ZOOM, clampZoom, cropRect, panBy, previewLayout, type Cro
 import { useApp } from '../../src/state/AppContext';
 import { Button, Field, Screen, Select } from '../../src/ui/components';
 import { assetUri } from '../../src/ui/images';
-import { colors, text } from '../../src/ui/theme';
+import { colors, text, heading } from '../../src/ui/theme';
 
 type Kind = 'avatar' | 'cover' | 'event' | 'community' | 'gallery' | 'venue' | 'product' | 'shop-hero' | 'shop-category';
 
@@ -330,7 +330,7 @@ async function drawCrop(source: string, rect: { x: number; y: number; width: num
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 40 },
-  title: { ...text(26, '700') },
+  title: { ...heading(32) },
   lead: { ...text(14, '500', colors.muted), lineHeight: 20 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   measure: { width: '100%', alignItems: 'center' },

@@ -7,7 +7,7 @@ import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
 import { PostCard } from '../../../src/ui/cards';
 import { Avatar, Button, EmptyState, ErrorState, Field, LoadingState, Pill, Screen } from '../../../src/ui/components';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading } from '../../../src/ui/theme';
 
 export default function UserScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, paddingBottom: 40 },
   header: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1, gap: 4 },
-  name: { ...text(24, '700') },
+  name: { ...heading(30) },
   meta: { ...text(13, '500', colors.muted) },
   body: { ...text(15), lineHeight: 22 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },

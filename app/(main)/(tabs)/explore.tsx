@@ -5,7 +5,7 @@ import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
 import { Button, Card, CitySwitch, EmptyState, ErrorState, IconButton, LoadingState, Pill, Screen, SportChips } from '../../../src/ui/components';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading } from '../../../src/ui/theme';
 
 export default function Explore() {
   const { api, city, setCity, sport, setSport, epoch, user } = useApp();
@@ -58,7 +58,7 @@ export default function Explore() {
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 32 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { ...text(28, '700') },
+  title: { ...heading(34) },
   lead: { ...text(14, '400', colors.muted), lineHeight: 20 },
   list: { gap: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, alignItems: 'center' },

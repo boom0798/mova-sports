@@ -6,7 +6,7 @@ import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
 import { Button, EmptyState, ErrorState, LoadingState, Pill, Screen } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading } from '../../../src/ui/theme';
 import type { CommunityRole } from '../../../src/domain/types';
 
 export default function CommunityScreen() {
@@ -90,7 +90,7 @@ export default function CommunityScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, paddingBottom: 40 },
-  title: { ...text(26, '700') },
+  title: { ...heading(32) },
   banner: { width: '100%', height: 140, borderRadius: 18, backgroundColor: colors.bgSunken },
   meta: { ...text(13, '500', colors.muted) },
   body: { ...text(15), lineHeight: 22 },

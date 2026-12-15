@@ -18,27 +18,29 @@ import { queryError, queryView } from '../domain/queryView';
 import { CITY_LABEL, REGION_LABEL, SPORT_LABEL } from '../domain/sports';
 import { resolveImage } from './images';
 import { CITIES, SPORTS, type City, type Sport } from '../domain/types';
-import { colors, frame, sans, text } from './theme';
+import { BrandLockup } from './brand';
+import { FadeIn, PressScale, Skeleton } from './motion';
+import { colors, frame, glow, heading, kicker, lift, radius, sans, text } from './theme';
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+/** MOVA uses one icon family everywhere: Ionicons, outline when idle, filled when on. */
+export function Icon({ name, size = 18, color = colors.text }: { name: IconName; size?: number; color?: string }) {
+  return <Ionicons name={name} size={size} color={color} />;
+}
 
 export function Screen({ children }: { children: ReactNode }) {
   return (
     <View style={styles.screen}>
-      <View style={frame}>{children}</View>
+      <FadeIn style={frame}>{children}</FadeIn>
     </View>
   );
 }
 
-const wordmark = require('../../assets/wordmark.png');
-
 export function Wordmark({ prominent = false }: { prominent?: boolean }) {
   return (
-    <View accessibilityRole="header" style={prominent ? styles.lockupProminent : styles.lockup}>
-      <Image
-        source={wordmark}
-        style={prominent ? styles.wordmarkProminent : styles.wordmark}
-        resizeMode="contain"
-        accessibilityLabel="MOVA"
-      />
+    <View style={prominent ? styles.lockupProminent : styles.lockup}>
+      <BrandLockup size={prominent ? 'large' : 'small'} />
       {prominent ? <Text style={styles.tagProminent}>Move. Meet. Belong.</Text> : null}
     </View>
   );
@@ -71,8 +73,9 @@ export function Select({
               width: '100%',
               background: colors.bgRaised,
               color: colors.text,
+              colorScheme: 'dark',
               border: `1px solid ${colors.field}`,
-              borderRadius: 12,
+              borderRadius: radius.field,
               padding: 12,
               fontSize: 16,
               fontFamily: sans,
@@ -123,11 +126,18 @@ export function DemoBanner({ label }: { label: string }) {
   );
 }
 
-export function LoadingState({ label = 'Loading MOVA' }: { label?: string }) {
+export function LoadingState({ label = 'Loading MOVA', rows = 3 }: { label?: string; rows?: number }) {
   return (
-    <View style={styles.state} accessibilityRole="progressbar" accessibilityLabel={label}>
-      <ActivityIndicator color={colors.link} />
-      <Text style={styles.stateText}>{label}</Text>
+    <View style={styles.skeletons} accessibilityRole="progressbar" accessibilityLabel={label}>
+      {Array.from({ length: rows }, (_, index) => (
+        <View key={index} style={styles.skeletonCard}>
+          <Skeleton style={styles.skeletonPhoto} />
+          <View style={styles.skeletonLines}>
+            <Skeleton style={styles.skeletonLineWide} />
+            <Skeleton style={styles.skeletonLine} />
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -135,10 +145,38 @@ export function LoadingState({ label = 'Loading MOVA' }: { label?: string }) {
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={styles.state} accessibilityRole="alert">
+      <View style={[styles.stateIcon, styles.stateIconError]}>
+        <Icon name="cloud-offline-outline" size={22} color={colors.danger} />
+      </View>
       <Text style={styles.errorTitle}>Something stalled</Text>
       <Text style={styles.stateText}>{message}</Text>
-      {onRetry ? (
-        <Button label="Try again" onPress={onRetry} />
+      {onRetry ? <Button label="Try again" icon="refresh" tone="ghost" onPress={onRetry} /> : null}
+    </View>
+  );
+}
+
+export function EmptyState({ title, body, icon = 'sparkles-outline' }: { title: string; body: string; icon?: IconName }) {
+  return (
+    <View style={styles.state}>
+      <View style={styles.stateIcon}>
+        <Icon name={icon} size={22} color={colors.brand} />
+      </View>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.stateText}>{body}</Text>
+    </View>
+  );
+}
+
+/** A section title in display type, with an optional link on the right. */
+export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={styles.sectionHead}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
+      {action && onAction ? (
+        <Pressable accessibilityRole="link" onPress={onAction} style={styles.sectionAction} hitSlop={8}>
+          <Text style={styles.sectionActionText}>{action}</Text>
+          <Icon name="arrow-forward" size={14} color={colors.brand} />
+        </Pressable>
       ) : null}
     </View>
   );
@@ -160,46 +198,40 @@ export function QueryStatus({
   return null;
 }
 
-export function EmptyState({ title, body }: { title: string; body: string }) {
-  return (
-    <View style={styles.state}>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.stateText}>{body}</Text>
-    </View>
-  );
-}
-
 export function Button({
   label,
   onPress,
   tone = 'lime',
   disabled,
   accessibilityLabel,
+  icon,
 }: {
   label: string;
   onPress: () => void;
   tone?: 'lime' | 'soft' | 'ghost' | 'danger';
   disabled?: boolean;
   accessibilityLabel?: string;
+  icon?: IconName;
 }) {
+  const ink = tone === 'lime' ? colors.primaryInk : tone === 'soft' ? colors.limeInk : tone === 'danger' ? colors.danger : colors.text;
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         tone === 'lime' && styles.buttonLime,
         tone === 'soft' && styles.buttonSoft,
         tone === 'ghost' && styles.buttonGhost,
         tone === 'danger' && styles.buttonDanger,
-        (pressed || disabled) && styles.pressed,
       ]}
     >
-      <Text style={[styles.buttonText, tone !== 'lime' && styles.buttonTextLight]}>{label}</Text>
-    </Pressable>
+      {icon ? <Icon name={icon} size={18} color={ink} /> : null}
+      <Text style={[styles.buttonText, { color: ink }]}>{label}</Text>
+    </PressScale>
   );
 }
 
@@ -283,16 +315,17 @@ export function SportChips({
         const selected = item === sport;
         const label = item === 'all' ? 'All sports' : SPORT_LABEL[item];
         return (
-          <Pressable
+          <PressScale
             key={item}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
+            haptic="select"
             onPress={() => onChange(item)}
             style={[styles.chip, selected && styles.chipOn]}
           >
             <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
-          </Pressable>
+          </PressScale>
         );
       })}
     </View>
@@ -329,7 +362,7 @@ export function Avatar({ name, color, size = 40, imageUrl }: { name: string; col
 export function Pill({ label, tone = 'lime' }: { label: string; tone?: 'lime' | 'muted' | 'warn' }) {
   return (
     <View style={[styles.pill, tone === 'warn' && styles.pillWarn, tone === 'muted' && styles.pillMuted]}>
-      <Text style={[styles.pillText, tone === 'muted' && styles.pillTextMuted]}>{label}</Text>
+      <Text style={[styles.pillText, tone === 'muted' && styles.pillTextMuted, tone === 'warn' && { color: colors.warn }]}>{label}</Text>
     </View>
   );
 }
@@ -337,9 +370,9 @@ export function Pill({ label, tone = 'lime' }: { label: string; tone?: 'lime' | 
 export function Card({ children, onPress, label }: { children: ReactNode; onPress?: () => void; label?: string }) {
   if (!onPress) return <View style={styles.card}>{children}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+    <PressScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.card}>
       {children}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -355,36 +388,45 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   lockup: { alignItems: 'flex-start' },
   lockupProminent: { alignItems: 'center', gap: 4 },
-  wordmark: { width: 104, height: 46 },
-  wordmarkProminent: { width: 136, height: 60 },
   tagProminent: { ...text(13, '600', colors.muted), letterSpacing: 0.3 },
   banner: { backgroundColor: colors.lime, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 12 },
   bannerText: { ...text(12, '700', colors.limeInk) },
   state: { paddingVertical: 28, gap: 10, alignItems: 'flex-start' },
+  stateIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
+  stateIconError: { backgroundColor: colors.warnBg },
+  skeletons: { gap: 12, paddingVertical: 8 },
+  skeletonCard: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: colors.bgRaised, borderRadius: radius.card, padding: 12, borderWidth: 1, borderColor: colors.line },
+  skeletonPhoto: { width: 64, height: 64, borderRadius: 14 },
+  skeletonLines: { flex: 1, gap: 10 },
+  skeletonLineWide: { height: 14, width: '80%' },
+  skeletonLine: { height: 12, width: '50%' },
+  sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginTop: 8 },
+  sectionTitle: { ...heading(24), flexShrink: 1 },
+  sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingBottom: 3 },
+  sectionActionText: { ...text(13, '700', colors.brand) },
   stateText: { ...text(15, '400', colors.muted), lineHeight: 22 },
-  errorTitle: { ...text(18, '700') },
-  emptyTitle: { ...text(18, '700') },
-  button: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center' },
-  buttonLime: { backgroundColor: colors.primary },
-  buttonSoft: { backgroundColor: colors.lime },
+  errorTitle: { ...heading(22) },
+  emptyTitle: { ...heading(22) },
+  button: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 13, minHeight: 48, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  buttonLime: { backgroundColor: colors.primary, ...glow },
+  buttonSoft: { backgroundColor: colors.lime, borderWidth: 1, borderColor: colors.panelLine },
   buttonGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.field },
   buttonDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
-  buttonText: { ...text(15, '700', colors.primaryInk) },
-  buttonTextLight: { color: colors.text },
+  buttonText: { ...text(15, '800', colors.primaryInk), letterSpacing: 0.3 },
   pressed: { opacity: 0.75 },
   field: { gap: 6, marginBottom: 12 },
   fieldLabel: { ...text(13, '600', colors.muted) },
   input: {
     ...text(16),
     backgroundColor: colors.bgRaised,
-    borderRadius: 12,
+    borderRadius: radius.field,
     borderWidth: 1,
     borderColor: colors.field,
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
   locationWrap: { gap: 8 },
-  locationRegion: { ...text(12, '700', colors.link), letterSpacing: 0.4, textTransform: 'uppercase' },
+  locationRegion: { ...kicker(colors.brand) },
   locationTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -402,12 +444,12 @@ const styles = StyleSheet.create({
   locationValue: { ...text(17, '700') },
   locationBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 19, 17, 0.42)',
+    backgroundColor: colors.backdrop,
     justifyContent: 'flex-end',
     padding: 16,
   },
   locationSheet: {
-    backgroundColor: colors.bg,
+    backgroundColor: colors.bgRaised,
     borderRadius: 24,
     padding: 20,
     gap: 10,
@@ -438,20 +480,20 @@ const styles = StyleSheet.create({
   switchTextOn: { color: colors.primaryInk },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.field, paddingHorizontal: 12, paddingVertical: 8 },
-  chipOn: { backgroundColor: colors.lime, borderColor: colors.lime },
-  chipText: { ...text(13, '600', colors.muted) },
-  chipTextOn: { color: colors.limeInk },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { ...text(13, '700', colors.muted) },
+  chipTextOn: { color: colors.primaryInk },
   avatar: { alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: sans, fontWeight: '800', color: colors.text },
-  pill: { alignSelf: 'flex-start', backgroundColor: colors.lime, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  avatarText: { fontFamily: sans, fontWeight: '800', color: colors.primaryInk },
+  pill: { alignSelf: 'flex-start', backgroundColor: colors.lime, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillWarn: { backgroundColor: colors.warnBg },
   pillMuted: { backgroundColor: colors.bgSunken },
-  pillText: { ...text(12, '700', colors.text) },
+  pillText: { ...text(12, '800', colors.limeInk), letterSpacing: 0.3 },
   pillTextMuted: { color: colors.muted },
-  card: { backgroundColor: colors.bgRaised, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: colors.line, gap: 8 },
+  card: { backgroundColor: colors.bgRaised, borderRadius: radius.card, padding: 16, borderWidth: 1, borderColor: colors.line, gap: 8, ...lift },
   iconButton: { paddingHorizontal: 10, paddingVertical: 8 },
   iconButtonText: { ...text(13, '700', colors.text) },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(20,20,20,0.35)', justifyContent: 'flex-end' },
-  modalCard: { backgroundColor: colors.bgRaised, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 12 },
+  modalBackdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' },
+  modalCard: { backgroundColor: colors.bgRaised, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
   modalRow: { paddingVertical: 12 },
 });

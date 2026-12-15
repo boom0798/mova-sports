@@ -9,7 +9,7 @@ import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Button, CitySwitch, EmptyState, ErrorState, LoadingState, Screen, Select } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading } from '../../../src/ui/theme';
 
 const SPORT_OPTIONS = [{ value: 'all', label: 'Any sport' }, ...SPORTS.map((item) => ({ value: item, label: SPORT_LABEL[item] }))];
 
@@ -115,11 +115,11 @@ export default function Courts() {
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 128, gap: 14 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { ...text(26, '700') },
+  title: { ...heading(32) },
   demo: { ...text(12, '700', colors.muted), borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   lead: { ...text(14, '500', colors.muted), lineHeight: 20, marginTop: -8 },
-  owner: { backgroundColor: colors.primary, borderRadius: 20, padding: 16, gap: 8 },
-  ownerTitle: { ...text(17, '700', colors.onDark) },
+  owner: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.panelLine, borderRadius: 20, padding: 16, gap: 8 },
+  ownerTitle: { ...heading(24, colors.onDark) },
   ownerBody: { ...text(14, '400', colors.onDarkMuted), lineHeight: 20 },
   block: { gap: 8 },
   section: { ...text(18, '700') },

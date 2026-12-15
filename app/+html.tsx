@@ -9,7 +9,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>MOVA — Move. Meet. Belong.</title>
-        <meta name="theme-color" content="#FFFFFF" />
+        <meta name="theme-color" content="#0A0B0A" />
         <meta name="description" content="Move. Meet. Belong. Social sports for Davao and Tagum." />
         <meta property="og:title" content="MOVA — Move. Meet. Belong." />
         <meta property="og:description" content="Move. Meet. Belong. Social sports for Davao and Tagum." />
@@ -34,7 +34,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <ScrollViewStyleReset />
         <style
           dangerouslySetInnerHTML={{
-            __html: 'html, body, #root { height: 100%; background: #FFFFFF; } body { margin: 0; }',
+            __html: 'html, body, #root { height: 100%; background: #0A0B0A; color-scheme: dark; } body { margin: 0; }',
           }}
         />
       </head>

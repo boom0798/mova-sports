@@ -8,10 +8,13 @@ import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
 import { spotsLeft } from '../../../src/domain/meetups';
 import { priceLabel } from '../../../src/domain/pricing';
-import { Button, EmptyState, ErrorState, LoadingState, Pill, Screen } from '../../../src/ui/components';
+import { LinearGradient } from 'expo-linear-gradient';
+import { dateParts, seatStatus } from '../../../src/domain/ticket';
+import { Avatar, Button, EmptyState, ErrorState, Icon, LoadingState, Pill, Screen } from '../../../src/ui/components';
+import { PressScale } from '../../../src/ui/motion';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { AttendanceQr } from '../../../src/ui/qr';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading, kicker, lift } from '../../../src/ui/theme';
 
 export default function EventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -36,6 +39,8 @@ export default function EventScreen() {
       .finally(() => setBusy(false));
   }
 
+  const when = item ? dateParts(item.startsAt, item.timezone) : null;
+  const seats = item ? seatStatus(item) : { filled: 0, label: '', tone: 'open' as const };
   const mapUrl = item?.lat != null && item.lng != null ? `https://www.openstreetmap.org/?mlat=${item.lat}&mlon=${item.lng}#map=16/${item.lat}/${item.lng}` : null;
 
   return (
@@ -46,36 +51,59 @@ export default function EventScreen() {
         {!event.loading && !item ? <EmptyState title="Session not found" body="It may have been removed." /> : null}
         {item ? (
           <>
-            <RemoteImage url={item.coverUrl} style={styles.cover} label={`${item.title} cover`} />
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.meta}>
-              {priceLabel(item.pricePhp, item.pricingType)} · {spotsLeft(item.capacity, item.goingCount)} spots left
-            </Text>
-            {canManage ? (
-              <Button label="Edit cover" tone="ghost" onPress={() => router.push(`/(main)/media?kind=event&id=${item.id}`)} />
-            ) : null}
-            <Button
-              label={item.saved ? 'Saved' : 'Save meetup'}
-              tone="ghost"
-              onPress={() => requireAuth(() => void api.toggleSave(item.id).then(() => event.reload()))}
-            />
-            <View style={styles.row}>
-              <Pill label={SPORT_LABEL[item.sport]} />
-              <Pill label={CITY_LABEL[item.city]} tone="muted" />
-              {item.myStatus === 'going' ? <Pill label="Going" /> : null}
-              {item.myStatus === 'waitlist' ? <Pill label="Waitlist" tone="warn" /> : null}
+            <View style={styles.hero}>
+              <RemoteImage url={item.coverUrl} style={StyleSheet.absoluteFillObject} label={`${item.title} cover`} />
+              <LinearGradient colors={['rgba(10,11,10,0.1)', 'rgba(10,11,10,0.35)', colors.bg]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFillObject} />
+              <View style={styles.row}>
+                <Pill label={SPORT_LABEL[item.sport]} />
+                <Pill label={CITY_LABEL[item.city]} tone="muted" />
+                {item.myStatus === 'going' ? <Pill label="You're going" /> : null}
+                {item.myStatus === 'waitlist' ? <Pill label="Waitlist" tone="warn" /> : null}
+              </View>
+              <Text style={styles.title}>{item.title}</Text>
+              <Text style={styles.host}>Hosted by {item.host.displayName}</Text>
             </View>
-            <Text style={styles.when}>{formatWhen(item.startsAt, item.timezone)}</Text>
+            <View style={styles.stats}>
+              <Stat icon="calendar-outline" label="When" value={`${when?.weekday} ${when?.day} ${when?.month}`} sub={when?.time} />
+              <Stat icon="pricetag-outline" label="Price" value={priceLabel(item.pricePhp, item.pricingType)} />
+              <Stat icon="people-outline" label="Spots" value={`${spotsLeft(item.capacity, item.goingCount)} left`} sub={`${item.goingCount}/${item.capacity} going`} />
+            </View>
+            <View style={styles.bar} accessibilityLabel={seats.label}>
+              <View style={[styles.barFill, { width: `${Math.round(seats.filled * 100)}%` }]} />
+            </View>
+            <Text style={[styles.seats, seats.tone === 'full' && { color: colors.danger }, seats.tone === 'low' && { color: colors.warn }]}>
+              {seats.label}
+              {item.waitlistCount ? ` · ${item.waitlistCount} on the waitlist` : ''}
+            </Text>
             <Text style={styles.body}>{item.description}</Text>
-            <Text style={styles.meta}>
-              {item.locationName}
-              {item.address ? ` · ${item.address}` : ''}
-            </Text>
-            <Text style={styles.meta}>
-              {item.goingCount}/{item.capacity} going · {item.waitlistCount} on the waitlist · hosted by {item.host.displayName}
-            </Text>
-            {item.communityName ? <Text style={styles.meta}>Community: {item.communityName}</Text> : null}
-            {mapUrl ? <Button label="Open map" tone="ghost" onPress={() => void Linking.openURL(mapUrl)} /> : null}
+            <View style={styles.place}>
+              <View style={styles.placeIcon}>
+                <Icon name="location" size={18} color={colors.brand} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.placeName}>{item.locationName}</Text>
+                <Text style={styles.meta}>
+                  {item.address ? item.address : formatWhen(item.startsAt, item.timezone)}
+                </Text>
+                {item.communityName ? <Text style={styles.meta}>Community: {item.communityName}</Text> : null}
+              </View>
+              {mapUrl ? (
+                <PressScale accessibilityRole="button" accessibilityLabel="Open map" onPress={() => void Linking.openURL(mapUrl)} style={styles.mapButton}>
+                  <Icon name="navigate" size={16} color={colors.primaryInk} />
+                </PressScale>
+              ) : null}
+            </View>
+            <View style={styles.row}>
+              <Button
+                label={item.saved ? 'Saved' : 'Save'}
+                icon={item.saved ? 'bookmark' : 'bookmark-outline'}
+                tone="ghost"
+                onPress={() => requireAuth(() => void api.toggleSave(item.id).then(() => event.reload()))}
+              />
+              {canManage ? (
+                <Button label="Edit cover" icon="image-outline" tone="ghost" onPress={() => router.push(`/(main)/media?kind=event&id=${item.id}`)} />
+              ) : null}
+            </View>
             <View style={styles.row}>
               {item.myStatus === 'going' || item.myStatus === 'waitlist' ? (
                 <Button label="Cancel RSVP" tone="ghost" disabled={busy} onPress={() => requireAuth(() => act(() => api.cancelRsvp(item.id)))} />
@@ -101,12 +129,15 @@ export default function EventScreen() {
               </View>
             ) : null}
             <Text style={styles.heading}>Going</Text>
-            {roster.data?.filter((person) => person.status === 'going').map((person) => (
-              <Text key={person.userId} style={styles.name}>
-                {person.displayName}
-                {person.checkedIn ? ' · checked in' : ''}
-              </Text>
-            ))}
+            <View style={styles.roster}>
+              {roster.data?.filter((person) => person.status === 'going').map((person) => (
+                <View key={person.userId} style={styles.person}>
+                  <Avatar name={person.displayName} color={colors.limeInk} size={28} />
+                  <Text style={styles.name}>{person.displayName}</Text>
+                  {person.checkedIn ? <Icon name="checkmark-circle" size={16} color={colors.brand} /> : null}
+                </View>
+              ))}
+            </View>
             {roster.data?.some((person) => person.status === 'waitlist') ? <Text style={styles.heading}>Waitlist</Text> : null}
             {roster.data?.filter((person) => person.status === 'waitlist').map((person) => (
               <Text key={person.userId} style={styles.name}>
@@ -121,16 +152,41 @@ export default function EventScreen() {
   );
 }
 
+function Stat({ icon, label, value, sub }: { icon: 'calendar-outline' | 'pricetag-outline' | 'people-outline'; label: string; value: string; sub?: string }) {
+  return (
+    <View style={styles.stat}>
+      <Icon name={icon} size={16} color={colors.brand} />
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue} numberOfLines={2}>{value}</Text>
+      {sub ? <Text style={styles.meta}>{sub}</Text> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 10, paddingBottom: 40 },
-  title: { ...text(26, '700') },
-  cover: { width: '100%', height: 180, borderRadius: 20, backgroundColor: colors.bgSunken },
+  content: { padding: 16, gap: 12, paddingBottom: 48 },
+  hero: { height: 320, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingBottom: 8, justifyContent: 'flex-end', gap: 8, backgroundColor: colors.photoBg },
+  title: { ...heading(40) },
+  host: { ...text(14, '600', colors.muted) },
+  flex: { flex: 1, gap: 2 },
+  stats: { flexDirection: 'row', gap: 10 },
+  stat: { flex: 1, backgroundColor: colors.bgRaised, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 4, ...lift },
+  statLabel: { ...kicker() },
+  statValue: { ...text(15, '800') },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.bgSunken, overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.brand },
+  seats: { ...text(13, '700', colors.brand) },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 12 },
+  placeIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
+  placeName: { ...text(15, '700') },
+  mapButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  roster: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bgRaised, borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingVertical: 4, paddingLeft: 4, paddingRight: 12 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  when: { ...text(16, '700', colors.link) },
   body: { ...text(15), lineHeight: 22 },
   meta: { ...text(13, '500', colors.muted), lineHeight: 18 },
-  heading: { ...text(16, '700'), marginTop: 8 },
-  name: { ...text(15) },
+  heading: { ...heading(24), marginTop: 12 },
+  name: { ...text(14, '600') },
   qrBlock: { gap: 8 },
   message: { ...text(14, '600', colors.link) },
 });
