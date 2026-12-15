@@ -63,12 +63,12 @@ export const radius = { card: 20, chip: 999, field: 14 };
 
 /** A soft lime glow under the main accent elements. */
 export const glow: ViewStyle = Platform.select({
-  web: { boxShadow: '0 8px 28px rgba(190, 230, 57, 0.28)' } as ViewStyle,
-  default: { shadowColor: '#BEE639', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  web: { boxShadow: '0 6px 18px rgba(120, 160, 20, 0.28)' } as ViewStyle,
+  default: { shadowColor: '#6E8F12', shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 5 },
 }) as ViewStyle;
 
-/** A deep shadow that lifts a card off the black background. */
+/** A soft shadow that lifts a white card off the light page. */
 export const lift: ViewStyle = Platform.select({
-  web: { boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)' } as ViewStyle,
-  default: { shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  web: { boxShadow: '0 4px 18px rgba(17, 19, 17, 0.07)' } as ViewStyle,
+  default: { shadowColor: '#111311', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
 }) as ViewStyle;
