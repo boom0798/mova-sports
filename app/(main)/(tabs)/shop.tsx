@@ -5,7 +5,7 @@ import { formatPrice } from '../../../src/domain/meetups';
 import { imageFor, inkFor, type ShopProduct } from '../../../src/domain/shop';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
-import { Button, Field, Screen } from '../../../src/ui/components';
+import { Button, Field, QueryStatus, Screen } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { colors, shopDisplay, text } from '../../../src/ui/theme';
 
@@ -86,7 +86,8 @@ export default function Shop() {
             View all
           </Text>
         </View>
-        {shown.length === 0 ? <Text style={styles.empty}>Nothing in this category yet.</Text> : null}
+        <QueryStatus queries={[shop, products]} label="Loading the shop" />
+        {products.data && !products.error && shown.length === 0 ? <Text style={styles.empty}>Nothing in this category yet.</Text> : null}
         <View style={styles.grid}>
           {shown.map((product) => (
             <ProductCard key={product.id} product={product} onOpen={(id, color) => router.push(`/(main)/product/${id}?color=${encodeURIComponent(color)}`)} />

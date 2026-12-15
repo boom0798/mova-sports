@@ -6,7 +6,7 @@ import { dateStrip, dayKey, weeklyStats } from '../../../src/domain/meetups';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
-import { Avatar, Button, Screen, Wordmark } from '../../../src/ui/components';
+import { Avatar, Button, QueryStatus, Screen, Wordmark } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { colors, text } from '../../../src/ui/theme';
 
@@ -152,6 +152,7 @@ export default function Profile() {
             <Button label="Open court dashboard" tone="soft" onPress={() => router.push('/(main)/owner')} />
           </View>
         ) : null}
+        <QueryStatus queries={[events, past, posts, gallery, communities, counts]} label="Loading your stats" />
         <Text style={styles.section}>Summary</Text>
         <View style={styles.grid}>
           <Stat label="Meetups attended" value={String(attended)} />

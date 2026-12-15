@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { formatPrice } from '../../../src/domain/meetups';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
-import { Button, Screen, Select } from '../../../src/ui/components';
+import { Button, EmptyState, QueryStatus, Screen, Select } from '../../../src/ui/components';
 import { colors, text } from '../../../src/ui/theme';
 
 export default function RaceScreen() {
@@ -17,7 +17,21 @@ export default function RaceScreen() {
   const [qty, setQty] = useState('1');
   const chosen = race?.tiers.find((tier) => tier.id === (tierId || race.tiers[0]?.id));
   const needsShirt = Boolean(chosen?.inclusions.toLowerCase().includes('shirt'));
-  if (!race || !chosen) return <Screen><Text style={styles.note}>Loading tickets…</Text></Screen>;
+  if (!race || !chosen) {
+    return (
+      <Screen>
+        <ScrollView contentContainerStyle={styles.content}>
+          <QueryStatus queries={[races]} label="Loading tickets" />
+          {races.data && !races.error ? (
+            <>
+              <EmptyState title="Tickets aren't available" body="This event may have ended or been removed." />
+              <Button label="See upcoming events" tone="ghost" onPress={() => router.replace('/(main)/(tabs)/discover')} />
+            </>
+          ) : null}
+        </ScrollView>
+      </Screen>
+    );
+  }
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>

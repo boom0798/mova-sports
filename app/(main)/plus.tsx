@@ -1,18 +1,16 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { moneyConfig } from '../../src/domain/fees';
 import { formatPrice } from '../../src/domain/meetups';
 import { plusPerks } from '../../src/domain/payments';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
-import { Button, Screen } from '../../src/ui/components';
+import { Button, QueryStatus, Screen } from '../../src/ui/components';
 import { colors, text } from '../../src/ui/theme';
 
 export default function Plus() {
   const { api } = useApp();
   const status = useQuery(() => api.plusStatus(), []);
-  const [message, setMessage] = useState<string | null>(null);
   const perks = plusPerks(Boolean(status.data?.active));
   return (
     <Screen>
@@ -26,20 +24,13 @@ export default function Plus() {
           <Text style={styles.item}>{perks.partnerCodes ? `Partner code ${status.data?.code}` : 'A partner discount code'}</Text>
           <Text style={styles.item}>Verified rankings are not included.</Text>
         </View>
-        {status.data?.active ? (
+        <QueryStatus queries={[status]} label="Checking your membership" />
+        {!status.data ? null : status.data.active ? (
           <Text style={styles.on}>You are on MOVA Plus in this demo. No real subscription was billed.</Text>
         ) : (
           <Button label="Start simulated membership" onPress={() => router.push('/(main)/checkout?kind=plus&ref=plus')} />
         )}
-        {message ? <Text style={styles.on}>{message}</Text> : null}
-        <Button
-          label="Refresh status"
-          tone="ghost"
-          onPress={() => {
-            status.reload();
-            setMessage('Status refreshed.');
-          }}
-        />
+        <Button label={status.loading ? 'Refreshing…' : 'Refresh status'} tone="ghost" disabled={status.loading} onPress={() => status.reload()} />
       </ScrollView>
     </Screen>
   );

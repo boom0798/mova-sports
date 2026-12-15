@@ -5,7 +5,7 @@ import { courtToday, dayLabel, hourLabel } from '../../src/domain/courts';
 import { formatPrice } from '../../src/domain/meetups';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
-import { Button, Screen, Select } from '../../src/ui/components';
+import { Button, QueryStatus, Screen, Select } from '../../src/ui/components';
 import { colors, text } from '../../src/ui/theme';
 
 export default function Checkout() {
@@ -64,17 +64,22 @@ export default function Checkout() {
             </Text>
           </View>
         ) : null}
-        <Text style={styles.label}>{row?.label ?? 'Pricing'}</Text>
-        <Text style={styles.line}>Price {formatPrice(row?.subtotal ?? 0)}</Text>
-        <Text style={styles.line}>MOVA fee {formatPrice(row?.fee ?? 0)}</Text>
-        <Text style={styles.total}>Total {formatPrice(row?.total ?? 0)}</Text>
+        <QueryStatus queries={[quote]} label="Getting the price" />
+        {row ? (
+          <>
+            <Text style={styles.label}>{row.label}</Text>
+            <Text style={styles.line}>Price {formatPrice(row.subtotal)}</Text>
+            <Text style={styles.line}>MOVA fee {formatPrice(row.fee)}</Text>
+            <Text style={styles.total}>Total {formatPrice(row.total)}</Text>
+          </>
+        ) : null}
         <Text style={styles.note}>
           The fee is 7% of a paid session, venue hour, or ticket, rounded to the nearest peso. MOVA Plus and shop orders are MOVA’s own price, so the fee line is zero. Organizers are paid the price, not the fee.
         </Text>
         {done ? null : (
           <>
-            <Button label={busy ? 'Working…' : 'Pay with GCash'} disabled={busy || (kind === 'venue' && !slot)} onPress={() => void pay('gcash')} />
-            <Button label="Pay with Maya" tone="ghost" disabled={busy || (kind === 'venue' && !slot)} onPress={() => void pay('maya')} />
+            <Button label={busy ? 'Working…' : 'Pay with GCash'} disabled={busy || !row || Boolean(quote.error) || (kind === 'venue' && !slot)} onPress={() => void pay('gcash')} />
+            <Button label="Pay with Maya" tone="ghost" disabled={busy || !row || Boolean(quote.error) || (kind === 'venue' && !slot)} onPress={() => void pay('maya')} />
           </>
         )}
         {message ? <Text accessibilityRole="text" style={styles.message}>{message}</Text> : null}

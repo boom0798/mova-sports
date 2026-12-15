@@ -7,7 +7,7 @@ import { SPORT_LABEL } from '../../../src/domain/sports';
 import { SPORTS, type Sport } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
-import { Screen, Select } from '../../../src/ui/components';
+import { EmptyState, QueryStatus, Screen, Select } from '../../../src/ui/components';
 import { colors, text } from '../../../src/ui/theme';
 
 export default function Discover() {
@@ -57,7 +57,13 @@ export default function Discover() {
             <Text style={styles.meta}>{priceLabel(event.pricePhp, event.pricingType)} · {event.locationName}</Text>
           </Text>
         ))}
-        {shown.length === 0 ? <Text style={styles.meta}>Nothing on this day.</Text> : null}
+        <QueryStatus queries={[events]} label="Loading sessions" />
+        {events.data && !events.error && shown.length === 0 ? (
+          <EmptyState
+            title={(events.data ?? []).length === 0 ? 'No upcoming sessions yet' : 'No sessions match'}
+            body={(events.data ?? []).length === 0 ? 'New sessions in this city show up here.' : 'Try another day, sport or level.'}
+          />
+        ) : null}
       </ScrollView>
     </Screen>
   );
