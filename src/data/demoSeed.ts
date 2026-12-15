@@ -3,6 +3,7 @@ import { addDays } from '../domain/time';
 import { emptyMoney } from './moneyDemo';
 import type { City, CommunityRole, Profile, ReactionKind, Report, Sport } from '../domain/types';
 import type { RsvpRow } from '../domain/rsvp';
+import type { InviteRow } from '../domain/partners';
 
 export interface DemoAccount {
   email: string;
@@ -146,6 +147,17 @@ export interface DemoChatRead {
   lastReadAt: string;
 }
 
+/** A player's partner-matching settings. The area stays inside the store; cards never carry it. */
+export interface DemoPartnerSettings {
+  userId: string;
+  looking: boolean;
+  city: City;
+  area: string | null;
+  sports: Sport[];
+  note: string;
+  updatedAt: string;
+}
+
 export interface DemoDb {
   version: 7;
   nonce: number;
@@ -183,6 +195,8 @@ export interface DemoDb {
   chatThreads: DemoChatThread[];
   chatMessages: DemoChatMessage[];
   chatReads: DemoChatRead[];
+  partnerSettings: DemoPartnerSettings[];
+  partnerInvites: InviteRow[];
 }
 
 function person(input: {
@@ -290,6 +304,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Nilo Ramos',
       city: 'davao',
       sports: ['pickleball'],
+      skills: { pickleball: 'beginner' },
       color: '#8FB327',
       bio: 'Demo player. Recreational pickleball, still learning the kitchen line.',
     }),
@@ -309,6 +324,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Carlo Tan',
       city: 'tagum',
       sports: ['basketball'],
+      skills: { basketball: 'competitive' },
       color: '#B7C98A',
       bio: 'Demo player. Runs the half-court games and brings the pump.',
     }),
@@ -318,6 +334,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Faith Lim',
       city: 'davao',
       sports: ['hiking', 'pickleball'],
+      skills: { hiking: 'beginner', pickleball: 'beginner' },
       color: '#DDE8B0',
       bio: 'Demo player. New to the trails, happy to sweep the back of the group.',
     }),
@@ -327,6 +344,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Omar Said',
       city: 'davao',
       sports: ['pickleball', 'running'],
+      skills: { pickleball: 'intermediate', running: 'intermediate' },
       color: '#C9E86A',
       bio: 'Demo player. Plays left side and stays for coffee after.',
     }),
@@ -345,6 +363,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Joy Mendoza',
       city: 'tagum',
       sports: ['running', 'hiking'],
+      skills: { running: 'intermediate', hiking: 'beginner' },
       color: '#CFEFA0',
       bio: 'Demo player. Slow morning runs and weekend trails. Always looking for company.',
     }),
@@ -354,6 +373,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Migs Alvarez',
       city: 'tagum',
       sports: ['pickleball', 'basketball'],
+      skills: { pickleball: 'intermediate', basketball: 'beginner' },
       color: '#E9F7D2',
       bio: 'Demo player. Started pickleball this year and now brings spare paddles for first-timers.',
     }),
@@ -363,6 +383,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Rosa Lim',
       city: 'tagum',
       sports: ['pickleball', 'basketball'],
+      skills: { basketball: 'intermediate', pickleball: 'intermediate' },
       color: '#DDF3BC',
       bio: 'Demo court owner. Runs two sample venues in Tagum and manages their bookings here.',
       courtOwner: true,
@@ -1176,6 +1197,7 @@ export function buildDemo(now = new Date()): DemoDb {
       { postId: 'post-hike-joiners', userId: 'demo-amina' },
     ],
     ...seedChats(now),
+    ...seedPartners(now),
   };
 }
 
@@ -1237,6 +1259,49 @@ export function seedChats(now: Date): Pick<DemoDb, 'chatThreads' | 'chatMessages
     { threadId: 'chat-com-davao-pb', userId: 'demo-maya', lastReadAt: ago(3 * hour) },
   ];
   return { chatThreads, chatMessages, chatReads };
+}
+
+/**
+ * Sample partner matching. Signing in as paolo_reyes (Tagum, Magugpo Poblacion) shows five nearby players
+ * at different distances, an incoming invite from Migs and a sent invite to Joy. "Fits my level" leaves Carlo and Joy.
+ * Maya and Paolo already matched (their direct chat is in seedChats), and so did Amina and Bea.
+ * Amina keeps a private profile and Kenji is not looking, so neither shows up for anyone.
+ */
+export function seedPartners(now: Date): Pick<DemoDb, 'partnerSettings' | 'partnerInvites'> {
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const day = 24 * 60;
+  const row = (userId: string, city: City, area: string, sports: Sport[], note: string, looking = true): DemoPartnerSettings => ({
+    userId,
+    looking,
+    city,
+    area,
+    sports,
+    note,
+    updatedAt: ago(3 * day),
+  });
+  const partnerSettings: DemoPartnerSettings[] = [
+    row('demo-paolo', 'tagum', 'tagum-magugpo', ['basketball', 'running'], 'Weeknight hoops at the gym, easy runs on weekends.'),
+    row('demo-bea', 'tagum', 'tagum-magugpo', ['step_dance', 'pickleball'], 'Looking for a dink partner who does not mind a beginner.'),
+    row('demo-carlo', 'tagum', 'tagum-mankilam', ['basketball'], 'Half-court runs most weeknights. Need a fourth.'),
+    row('demo-joy', 'tagum', 'tagum-apokon', ['running', 'hiking'], 'Slow 5 AM runs and weekend trails. Chatty pace.'),
+    row('demo-migs', 'tagum', 'tagum-la-filipina', ['pickleball', 'basketball'], 'Learning hoops. Patient partners welcome. I bring spare paddles.'),
+    row('demo-rosa', 'tagum', 'tagum-madaum', ['basketball', 'pickleball'], 'Still love a pickup game after closing the courts.'),
+    row('demo-amina', 'tagum', 'tagum-canocotan', ['running'], 'Easy runs only.'),
+    row('demo-maya', 'davao', 'davao-ecoland', ['pickleball', 'running'], 'Doubles partner for early games, any level that loves to rally.'),
+    row('demo-nilo', 'davao', 'davao-matina', ['pickleball'], 'Still learning the kitchen line. Happy to drill.'),
+    row('demo-omar', 'davao', 'davao-talomo', ['pickleball', 'running'], 'Left side player. Coffee after.'),
+    row('demo-faith', 'davao', 'davao-toril', ['hiking', 'pickleball'], 'New to trails, happy to go slow.'),
+    row('demo-liza', 'davao', 'davao-lanang', ['zumba', 'step_dance'], 'Dance buddy for riverside Zumba.'),
+    row('demo-kenji', 'davao', 'davao-bajada', ['hiking'], 'Off for now.', false),
+  ];
+  const partnerInvites: InviteRow[] = [
+    { fromId: 'demo-paolo', toId: 'demo-maya', status: 'accepted', createdAt: ago(2 * day + 60), respondedAt: ago(2 * day + 35) },
+    { fromId: 'demo-amina', toId: 'demo-bea', status: 'accepted', createdAt: ago(3 * day + 60), respondedAt: ago(3 * day + 25) },
+    { fromId: 'demo-migs', toId: 'demo-paolo', status: 'pending', createdAt: ago(5 * 60), respondedAt: null },
+    { fromId: 'demo-paolo', toId: 'demo-joy', status: 'pending', createdAt: ago(day), respondedAt: null },
+    { fromId: 'demo-omar', toId: 'demo-maya', status: 'pending', createdAt: ago(3 * 60), respondedAt: null },
+  ];
+  return { partnerSettings, partnerInvites };
 }
 
 function seedBookings(now: Date): DemoDb['venueBookings'] {

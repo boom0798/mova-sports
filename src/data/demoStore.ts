@@ -24,6 +24,10 @@ import type {
   ChatSummary,
   ChatThread,
   City,
+  PartnerCard,
+  PartnerInvite,
+  PartnerPerson,
+  PartnerSettings,
   Comment,
   Community,
   CommunityRole,
@@ -44,8 +48,24 @@ import type {
   Sport,
 } from '../domain/types';
 import { cleanSkills } from '../domain/skill';
+import {
+  cancelProblem,
+  cleanPartnerSettings,
+  distanceBand,
+  distanceLabel,
+  filterPartners,
+  invitePartnerProblem,
+  inviteState,
+  isPair,
+  pairKey,
+  radarAngle,
+  respondProblem,
+  roundedAreaKm,
+  sortPartners,
+  type InviteRow,
+} from '../domain/partners';
 import { MovaError, type MovaApi } from './api';
-import { buildDemo, seedChats, type DemoChatThread, type DemoDb, type DemoPost } from './demoSeed';
+import { buildDemo, seedChats, seedPartners, type DemoChatThread, type DemoDb, type DemoPartnerSettings, type DemoPost } from './demoSeed';
 
 export interface DemoStorage {
   getItem(key: string): string | null;
@@ -359,6 +379,58 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
     return { ...summary, id: thread.id, blocked: false };
   }
 
+
+  // Partner matching -------------------------------------------------------
+
+  function partnerSettingsOf(userId: string): DemoPartnerSettings | undefined {
+    return db.partnerSettings.find((row) => row.userId === userId);
+  }
+
+  function invitePair(a: string, b: string): InviteRow | undefined {
+    return db.partnerInvites.find((row) => isPair(row, a, b));
+  }
+
+  /** Others can find this player: a live, non-private profile that is looking and has an area. */
+  function discoverable(userId: string): { profile: Profile; settings: DemoPartnerSettings } | null {
+    const profile = db.profiles.find((item) => item.id === userId);
+    const settings = partnerSettingsOf(userId);
+    if (!profile || profile.deletedAt || profile.visibility === 'private') return null;
+    if (!settings?.looking || !settings.area) return null;
+    return { profile, settings };
+  }
+
+  /** Public fields only. Built field by field so an area or coordinates can never slip through. */
+  function partnerPerson(profile: Profile, settings: DemoPartnerSettings): PartnerPerson {
+    return {
+      id: profile.id,
+      displayName: profile.displayName,
+      username: profile.username,
+      avatarColor: profile.avatarColor,
+      avatarUrl: profile.avatarUrl,
+      city: settings.city,
+      sports: [...settings.sports],
+      skills: { ...profile.skills },
+      note: settings.note,
+    };
+  }
+
+  function directThreadFor(a: string, b: string): DemoChatThread | undefined {
+    return db.chatThreads.find(
+      (thread) => thread.kind === 'direct' && thread.participantIds.length === 2 && thread.participantIds.includes(a) && thread.participantIds.includes(b),
+    );
+  }
+
+  /** The pair's direct chat, made the first time they match. */
+  function ensureDirectChat(a: string, b: string): string {
+    const existing = directThreadFor(a, b);
+    if (existing) return existing.id;
+    db.nonce += 1;
+    const [first, second] = pairKey(a, b).split(':') as [string, string];
+    const thread: DemoChatThread = { id: `chat-${db.nonce}`, kind: 'direct', eventId: null, communityId: null, participantIds: [first, second], createdAt: new Date().toISOString() };
+    db.chatThreads.push(thread);
+    return thread.id;
+  }
+
   const api: MovaApi = {
     mode: 'demo',
     async getSession() {
@@ -429,6 +501,8 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       const me = session();
       me.deletedAt = new Date().toISOString();
       db.sessionUserId = null;
+      db.partnerSettings = db.partnerSettings.filter((row) => row.userId !== me.id);
+      db.partnerInvites = db.partnerInvites.filter((row) => row.status !== 'pending' || (row.fromId !== me.id && row.toId !== me.id));
       db.posts.forEach((post) => {
         if (post.authorId === me.id) post.moderationStatus = 'hidden';
       });
@@ -1070,6 +1144,116 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       persist();
       return thread.id;
     },
+    async getPartnerSettings(): Promise<PartnerSettings> {
+      const me = session();
+      const row = partnerSettingsOf(me.id);
+      if (!row) return { looking: false, city: me.city, area: null, sports: [...me.sports], note: '', updatedAt: null };
+      return { looking: row.looking, city: row.city, area: row.area, sports: [...row.sports], note: row.note, updatedAt: row.updatedAt };
+    },
+    async savePartnerSettings(input) {
+      const me = session();
+      const checked = cleanPartnerSettings(input);
+      if (!checked.ok) throw new MovaError(checked.error);
+      const updatedAt = new Date().toISOString();
+      const next: DemoPartnerSettings = { userId: me.id, ...checked.value, updatedAt };
+      const index = db.partnerSettings.findIndex((row) => row.userId === me.id);
+      if (index === -1) db.partnerSettings.push(next);
+      else db.partnerSettings[index] = next;
+      persist();
+      return { ...checked.value, updatedAt };
+    },
+    async listPartners(filter) {
+      const me = session();
+      // You only see others while they can see you (looking, with an area, profile not private).
+      const mine = discoverable(me.id)?.settings;
+      if (!mine?.area) return [];
+      const cards: PartnerCard[] = [];
+      for (const settings of db.partnerSettings) {
+        if (settings.userId === me.id) continue;
+        const found = discoverable(settings.userId);
+        if (!found || isBlocked(blocks(), me.id, settings.userId)) continue;
+        const km = roundedAreaKm(mine.area, found.settings.area);
+        if (km == null) continue;
+        cards.push({
+          ...partnerPerson(found.profile, found.settings),
+          km,
+          distanceLabel: distanceLabel(km),
+          band: distanceBand(km),
+          angle: radarAngle(me.id, settings.userId),
+          invite: inviteState(invitePair(me.id, settings.userId), me.id),
+        });
+      }
+      return sortPartners(filterPartners(cards, filter, me.skills));
+    },
+    async listPartnerInvites() {
+      const me = session();
+      const mine = partnerSettingsOf(me.id);
+      const out: PartnerInvite[] = [];
+      for (const row of db.partnerInvites) {
+        if (row.status !== 'pending' || row.toId !== me.id) continue;
+        const found = discoverable(row.fromId);
+        if (!found || isBlocked(blocks(), me.id, row.fromId)) continue;
+        const km = roundedAreaKm(mine?.area, found.settings.area);
+        out.push({ person: partnerPerson(found.profile, found.settings), distanceLabel: km == null ? null : distanceLabel(km), createdAt: row.createdAt });
+      }
+      return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    async invitePartner(userId) {
+      const me = session();
+      const target = discoverable(userId);
+      const existing = invitePair(me.id, userId);
+      const problem = invitePartnerProblem({
+        viewerId: me.id,
+        targetId: userId,
+        viewerLooking: Boolean(discoverable(me.id)),
+        targetLooking: Boolean(target),
+        targetHidden: !db.profiles.some((item) => item.id === userId && !item.deletedAt && item.visibility !== 'private'),
+        blocked: isBlocked(blocks(), me.id, userId),
+        row: existing,
+      });
+      if (problem) throw new MovaError(problem);
+      const row: InviteRow = { fromId: me.id, toId: userId, status: 'pending', createdAt: new Date().toISOString(), respondedAt: null };
+      if (existing) Object.assign(existing, row);
+      else db.partnerInvites.push(row);
+      notify(userId, 'partner', `${me.displayName} wants to play`, 'Open Find partners to accept or decline.', `partner-invite:${me.id}:${userId}:${row.createdAt}`);
+      persist();
+    },
+    async respondPartnerInvite(userId, accept) {
+      const me = session();
+      const row = invitePair(me.id, userId);
+      const problem = respondProblem({
+        viewerId: me.id,
+        row,
+        blocked: isBlocked(blocks(), me.id, userId),
+        // Saying no is always fine; saying yes needs the other player to still be around and looking.
+        senderAvailable: accept ? Boolean(discoverable(userId)) : true,
+      });
+      if (problem || !row) throw new MovaError(problem ?? 'That invite is no longer open.');
+      row.status = accept ? 'accepted' : 'declined';
+      row.respondedAt = new Date().toISOString();
+      if (!accept) {
+        persist();
+        return null;
+      }
+      const threadId = ensureDirectChat(me.id, userId);
+      notify(userId, 'partner', `You matched with ${me.displayName}`, 'Say hello in your new chat.', `partner-match:${pairKey(me.id, userId)}:${row.respondedAt}`);
+      persist();
+      return threadId;
+    },
+    async cancelPartnerInvite(userId) {
+      const me = session();
+      const row = invitePair(me.id, userId);
+      const problem = cancelProblem({ viewerId: me.id, row });
+      if (problem) throw new MovaError(problem);
+      db.partnerInvites = db.partnerInvites.filter((item) => item !== row);
+      persist();
+    },
+    async getDirectChatWith(userId) {
+      const me = session();
+      const thread = directThreadFor(me.id, userId);
+      if (!thread || chatProblem(thread, me)) return null;
+      return thread.id;
+    },
     async follow(userId) {
       const me = session();
       if (userId === me.id) throw new MovaError('You cannot follow yourself.');
@@ -1121,6 +1305,8 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       if (!db.blocks.some((row) => row.blockerId === me.id && row.blockedId === userId)) {
         db.blocks.push({ blockerId: me.id, blockedId: userId });
       }
+      // A block cancels any open partner invite between the two, either way.
+      db.partnerInvites = db.partnerInvites.filter((row) => !(row.status === 'pending' && isPair(row, me.id, userId)));
       db.follows = db.follows.filter(
         (row) =>
           !((row.followerId === me.id && row.followeeId === userId) || (row.followerId === userId && row.followeeId === me.id)),
@@ -1607,6 +1793,8 @@ function load(storage?: DemoStorage): DemoDb {
         if (!Array.isArray(parsed.chatThreads)) Object.assign(parsed, seedChats(new Date()));
         if (!Array.isArray(parsed.chatMessages)) parsed.chatMessages = [];
         if (!Array.isArray(parsed.chatReads)) parsed.chatReads = [];
+        // Saved before partner matching existed: add the sample partners so the feature has something to show.
+        if (!Array.isArray(parsed.partnerSettings) || !Array.isArray(parsed.partnerInvites)) Object.assign(parsed, seedPartners(new Date()));
         // Saved before skill levels existed: start everyone with none rather than break.
         for (const profile of parsed.profiles) profile.skills = cleanSkills(profile.skills);
         return parsed;

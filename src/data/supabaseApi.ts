@@ -4,6 +4,7 @@ import { validatePost } from '../domain/validate';
 import { cleanSkills } from '../domain/skill';
 import { addCartLine, swatchHex, type ColorVariant, type ShopFront } from '../domain/shop';
 import { sortChats, validateChatMessage } from '../domain/chat';
+import { cleanPartnerSettings, distanceBand, distanceLabel, inviteState, isPair, PARTNER_MAX_KM, radarAngle, type InviteRow } from '../domain/partners';
 import type {
   BoardRow,
   ChatKind,
@@ -21,6 +22,9 @@ import type {
   FeedFilter,
   Member,
   Note,
+  PartnerCard,
+  PartnerPerson,
+  PartnerSettings,
   Post,
   Profile,
   ProfilePatch,
@@ -112,6 +116,32 @@ function mapProfile(row: Row): Profile {
     accountType: text(row, 'account_type') === 'court_owner' ? 'court_owner' : 'player',
     deletedAt: typeof row.deleted_at === 'string' ? row.deleted_at : null,
     skills: cleanSkills(row.skill_levels),
+  };
+}
+
+
+/** Public fields from nearby_partners / my_partner_invites rows. Those functions never return an area or coordinates. */
+function mapPartnerPerson(row: Row): PartnerPerson {
+  return {
+    id: text(row, 'user_id'),
+    displayName: text(row, 'display_name') || 'Player',
+    username: text(row, 'username') || 'player',
+    avatarColor: text(row, 'avatar_color') || '#BEE639',
+    avatarUrl: text(row, 'avatar_url') || null,
+    city: (text(row, 'city') || 'tagum') as City,
+    sports: Array.isArray(row.sports) ? row.sports.filter((item): item is Sport => typeof item === 'string') : [],
+    skills: cleanSkills(row.skill_levels),
+    note: text(row, 'note'),
+  };
+}
+
+function mapInviteRow(row: Row): InviteRow {
+  return {
+    fromId: text(row, 'from_id'),
+    toId: text(row, 'to_id'),
+    status: (text(row, 'status') || 'pending') as InviteRow['status'],
+    createdAt: text(row, 'created_at'),
+    respondedAt: text(row, 'responded_at') || null,
   };
 }
 
@@ -810,6 +840,92 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       if (error) fail(error, 'Could not open the group chat.');
       if (typeof data !== 'string') throw new MovaError('Could not open the group chat.');
       return data;
+    },
+    async getPartnerSettings(): Promise<PartnerSettings> {
+      const id = await userId();
+      const { data, error } = await supabase.from('partner_settings').select('looking, city, area, sports, note, updated_at').eq('user_id', id).maybeSingle();
+      if (error) fail(error, 'Could not load your partner settings.');
+      if (!data) {
+        const me = await requireProfile();
+        return { looking: false, city: me.city, area: null, sports: [...me.sports], note: '', updatedAt: null };
+      }
+      const row = data as Row;
+      return {
+        looking: row.looking === true,
+        city: (text(row, 'city') || 'tagum') as City,
+        area: text(row, 'area') || null,
+        sports: Array.isArray(row.sports) ? row.sports.filter((item): item is Sport => typeof item === 'string') : [],
+        note: text(row, 'note'),
+        updatedAt: text(row, 'updated_at') || null,
+      };
+    },
+    async savePartnerSettings(input) {
+      const id = await userId();
+      const checked = cleanPartnerSettings(input);
+      if (!checked.ok) throw new MovaError(checked.error);
+      const { error } = await supabase
+        .from('partner_settings')
+        .upsert({ user_id: id, ...checked.value }, { onConflict: 'user_id' });
+      if (error) fail(error, 'Could not save your partner settings.');
+      onMutate?.();
+      return api.getPartnerSettings();
+    },
+    async listPartners(filter) {
+      const id = await userId();
+      const [found, invites] = await Promise.all([
+        supabase.rpc('nearby_partners', {
+          p_sport: filter.sport,
+          p_fits_level: filter.fitsMyLevel,
+          p_max_km: Math.min(filter.maxKm, PARTNER_MAX_KM),
+        }),
+        // Row Level Security returns only invites I am part of.
+        supabase.from('partner_invites').select('from_id, to_id, status, created_at, responded_at'),
+      ]);
+      if (found.error) fail(found.error, 'Could not load players nearby.');
+      if (invites.error) fail(invites.error, 'Could not load your invites.');
+      const rows = asRows(invites.data).map(mapInviteRow);
+      return asRows(found.data).map((row): PartnerCard => {
+        const person = mapPartnerPerson(row);
+        const km = Number(row.km ?? 0);
+        return {
+          ...person,
+          km,
+          distanceLabel: distanceLabel(km),
+          band: distanceBand(km),
+          angle: radarAngle(id, person.id),
+          invite: inviteState(rows.find((item) => isPair(item, id, person.id)), id),
+        };
+      });
+    },
+    async listPartnerInvites() {
+      const { data, error } = await supabase.rpc('my_partner_invites');
+      if (error) fail(error, 'Could not load your invites.');
+      return asRows(data).map((row) => ({
+        person: mapPartnerPerson(row),
+        distanceLabel: typeof row.km === 'number' ? distanceLabel(row.km) : null,
+        createdAt: text(row, 'created_at'),
+      }));
+    },
+    async invitePartner(targetId) {
+      const { error } = await supabase.rpc('invite_partner', { p_to: targetId });
+      if (error) fail(error, 'Could not send the invite.');
+      onMutate?.();
+    },
+    async respondPartnerInvite(fromId, accept) {
+      const { data, error } = await supabase.rpc('respond_partner_invite', { p_from: fromId, p_accept: accept });
+      if (error) fail(error, 'Could not answer the invite.');
+      onMutate?.();
+      return typeof data === 'string' ? data : null;
+    },
+    async cancelPartnerInvite(targetId) {
+      const { error } = await supabase.rpc('cancel_partner_invite', { p_to: targetId });
+      if (error) fail(error, 'Could not cancel the invite.');
+      onMutate?.();
+    },
+    async getDirectChatWith(otherId) {
+      const { data, error } = await supabase.rpc('direct_chat_with', { p_other: otherId });
+      if (error) fail(error, 'Could not find that chat.');
+      return typeof data === 'string' ? data : null;
     },
     async follow(targetId) {
       const id = await userId();

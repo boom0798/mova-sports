@@ -17,6 +17,11 @@ import type {
   GalleryItem,
   Member,
   Note,
+  PartnerCard,
+  PartnerFilter,
+  PartnerInvite,
+  PartnerSettings,
+  PartnerSettingsInput,
   Post,
   Profile,
   ReactionKind,
@@ -88,6 +93,21 @@ export interface MovaApi {
   openEventChat(eventId: string): Promise<string>;
   /** The group chat's id, created the first time. Members only. */
   openGroupChat(communityId: string): Promise<string>;
+  /** My own partner settings. Defaults (not looking) when I never set them. */
+  getPartnerSettings(): Promise<PartnerSettings>;
+  /** Turn Looking on or off, pick an area, sports and a short note (up to 140 characters). Turning it off hides me at once. */
+  savePartnerSettings(input: PartnerSettingsInput): Promise<PartnerSettings>;
+  /** Players looking for partners near me, closest first. Rounded distance only: never an area or coordinates. Empty while I am not looking. */
+  listPartners(filter: PartnerFilter): Promise<PartnerCard[]>;
+  /** Partner invites waiting for my answer, newest first. */
+  listPartnerInvites(): Promise<PartnerInvite[]>;
+  invitePartner(userId: string): Promise<void>;
+  /** Accept or decline their invite. On accept, returns the id of our direct chat. */
+  respondPartnerInvite(userId: string, accept: boolean): Promise<string | null>;
+  /** Take back an invite I sent that is still waiting. */
+  cancelPartnerInvite(userId: string): Promise<void>;
+  /** Our direct chat, or null when we have not matched or one of us blocked the other. */
+  getDirectChatWith(userId: string): Promise<string | null>;
   follow(userId: string): Promise<void>;
   unfollow(userId: string): Promise<void>;
   isFollowing(userId: string): Promise<boolean>;
