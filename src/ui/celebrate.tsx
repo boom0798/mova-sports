@@ -6,7 +6,7 @@ import { colors, glow, heading, text } from './theme';
 
 const native = Platform.OS !== 'web';
 const PIECES = 28;
-const CONFETTI = [colors.brand, colors.onDark, colors.warn, colors.limeInk];
+const CONFETTI = [colors.primary, colors.onDark, colors.gold, colors.lime];
 
 /** A full-screen burst: a lime check that pops in, confetti flying out, and a big line. Taps the phone once. */
 export function Celebration({ title, body, onDone, duration = 2800 }: { title: string; body?: string; onDone: () => void; duration?: number }) {

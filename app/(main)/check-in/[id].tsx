@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   message: { ...text(14, '700', colors.brand) },
   flex: { flex: 1 },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 12 },
-  personIn: { backgroundColor: colors.panel, borderColor: colors.panelLine },
+  personIn: { backgroundColor: colors.lime, borderColor: colors.primary },
   name: { ...text(15, '800') },
   meta: { ...text(13, '500', colors.muted) },
   tap: { ...text(14, '800', colors.brand) },

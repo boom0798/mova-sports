@@ -25,14 +25,14 @@ export function PassQr({ value, size = 188 }: { value: string; size?: number }) 
   }
   if (!count) {
     return (
-      <Text selectable style={[styles.fallback, { color: colors.bg }]} accessibilityLabel="Attendance code">
+      <Text selectable style={[styles.fallback, { color: colors.text }]} accessibilityLabel="Attendance code">
         {value}
       </Text>
     );
   }
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${count} ${count}`} accessibilityLabel="Attendance QR code">
-      <Path d={path} fill={colors.bg} />
+      <Path d={path} fill={colors.text} />
     </Svg>
   );
 }
