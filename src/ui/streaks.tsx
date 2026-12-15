@@ -106,7 +106,7 @@ export function BadgeGrid({ items }: { items: Badge[] }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   streak: { backgroundColor: colors.bgRaised, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 14, ...lift },
-  streakOn: { backgroundColor: colors.panel, borderColor: colors.panelLine },
+  streakOn: { backgroundColor: colors.lime, borderColor: colors.lime },
   streakTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   flame: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken },
   flameOn: { backgroundColor: colors.primary },
