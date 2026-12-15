@@ -152,7 +152,7 @@ export default function CourtScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, paddingBottom: 48 },
-  hero: { height: 260, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingBottom: 6, justifyContent: 'flex-end', gap: 4, backgroundColor: colors.photoBg },
+  hero: { height: 260, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingBottom: 6, justifyContent: 'flex-end', gap: 4, backgroundColor: colors.photoBg, overflow: 'hidden' },
   heroKicker: { ...kicker(colors.brand) },
   title: { ...heading(38) },
   days: { gap: 8, paddingVertical: 4 },

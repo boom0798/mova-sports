@@ -74,7 +74,7 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.bgRaised, borderRadius: 24, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', ...lift },
   compact: { width: 272 },
-  hero: { height: 176, justifyContent: 'space-between', padding: 14, backgroundColor: colors.photoBg },
+  hero: { height: 176, justifyContent: 'space-between', padding: 14, backgroundColor: colors.photoBg, overflow: 'hidden' },
   heroCompact: { height: 148 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   glass: { backgroundColor: 'rgba(10, 11, 10, 0.6)', borderColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
