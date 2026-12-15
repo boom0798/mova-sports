@@ -1,0 +1,7 @@
+{ "email": "paolo_reyes@demo.mova.app", "pages": [
+  { "name": "1-series-session", "path": "/event/evt-hoops-week-1" },
+  { "name": "2-series-strip", "scroll": 520 },
+  { "name": "3-tbd-session", "path": "/event/evt-tbd-coast-run" },
+  { "name": "4-sessions-list", "path": "/events" },
+  { "name": "5-create", "path": "/create?kind=event", "scroll": 700 }
+] }
