@@ -9,11 +9,12 @@ import { useQuery } from '../../../src/state/useQuery';
 import { spotsLeft } from '../../../src/domain/meetups';
 import { priceLabel } from '../../../src/domain/pricing';
 import { LinearGradient } from 'expo-linear-gradient';
+import { checkedIn, sessionPass } from '../../../src/domain/pass';
 import { dateParts, seatStatus } from '../../../src/domain/ticket';
 import { Avatar, Button, EmptyState, ErrorState, Icon, LoadingState, Pill, Screen } from '../../../src/ui/components';
 import { PressScale } from '../../../src/ui/motion';
 import { RemoteImage } from '../../../src/ui/meetups';
-import { AttendanceQr } from '../../../src/ui/qr';
+import { BoardingPass } from '../../../src/ui/pass';
 import { colors, text, heading, kicker, lift } from '../../../src/ui/theme';
 
 export default function EventScreen() {
@@ -121,11 +122,15 @@ export default function EventScreen() {
               )}
               {canManage ? <Button label="Check in" tone="ghost" onPress={() => router.push(`/(main)/check-in/${item.id}`)} /> : null}
             </View>
-            {item.myStatus === 'going' && item.myToken ? (
+            {item.myStatus === 'going' ? (
               <View style={styles.qrBlock}>
-                <Text style={styles.heading}>Your attendance code</Text>
-                <Text style={styles.meta}>Show this to the host. It only works while you are marked going.</Text>
-                <AttendanceQr value={item.myToken} />
+                <Text style={styles.heading}>Your pass</Text>
+                <BoardingPass
+                  pass={sessionPass(item, SPORT_LABEL[item.sport])!}
+                  checkedIn={checkedIn(roster.data, user?.id)}
+                  compact
+                  onPress={() => router.push(`/(main)/pass/${item.id}`)}
+                />
               </View>
             ) : null}
             <Text style={styles.heading}>Going</Text>
