@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SPORT_LABEL } from '../domain/sports';
+import { canShareResult } from '../domain/share';
 import { formatWhen } from '../domain/time';
 import type { Post } from '../domain/types';
 import { Avatar, Button } from './components';
@@ -26,6 +27,7 @@ export function FeedCard({
   onCommunity,
   onCheer,
   onJoin,
+  onShare,
 }: {
   post: Post;
   viewerId: string | null;
@@ -35,6 +37,7 @@ export function FeedCard({
   onCommunity?: () => void;
   onCheer?: () => void;
   onJoin?: () => void;
+  onShare?: () => void;
 }) {
   const cheers = Object.values(post.reactions).reduce((sum, count) => sum + count, 0);
   const mine = post.authorId === viewerId;
@@ -110,6 +113,12 @@ export function FeedCard({
           <Ionicons name="chatbubble-outline" size={17} color={colors.muted} />
           <Text style={styles.actionText}>{post.commentCount}</Text>
         </Pressable>
+        {mine && onShare && canShareResult(post) ? (
+          <PressScale accessibilityRole="button" accessibilityLabel="Share your result as a card" onPress={onShare} style={styles.action}>
+            <Ionicons name="share-outline" size={18} color={colors.brand} />
+            <Text style={[styles.actionText, styles.actionOn]}>Share</Text>
+          </PressScale>
+        ) : null}
         {post.communityName && onCommunity ? (
           <Text accessibilityRole="link" style={styles.view} onPress={onCommunity}>
             View club

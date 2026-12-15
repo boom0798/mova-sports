@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { hourLabel, nextDays } from '../../src/domain/courts';
+import { canShareResult } from '../../src/domain/share';
 import { PRICING_OPTIONS, type PricingType } from '../../src/domain/pricing';
 import { SPORT_LABEL } from '../../src/domain/sports';
 import { TIMEZONES, parseWallInput } from '../../src/domain/time';
@@ -125,7 +126,9 @@ export default function Create() {
                 inviteAt: kind === 'invite' ? when : null,
                 invitePlace: kind === 'invite' ? place : null,
               })
-              .then((post) => (kind === 'invite' ? `/(main)/post/${post.id}` : 'back'));
+              .then((post) =>
+                kind === 'invite' ? `/(main)/post/${post.id}` : kind === 'activity' && canShareResult(post) ? `/(main)/share/${post.id}?fresh=1` : 'back',
+              );
     } catch (reason) {
       setBusy(false);
       setError(reason instanceof Error ? reason.message : 'Could not save that.');

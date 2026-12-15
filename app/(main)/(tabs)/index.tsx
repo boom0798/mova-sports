@@ -183,6 +183,7 @@ export default function Home() {
             post={post}
             viewerId={user?.id ?? null}
             busy={busy === post.id}
+            onShare={() => router.push(`/(main)/share/${post.id}`)}
             onOpen={() => router.push(`/(main)/post/${post.id}`)}
             onAuthor={() => router.push(`/(main)/user/${post.authorId}`)}
             onCommunity={post.communityId ? () => router.push(`/(main)/community/${post.communityId}`) : undefined}

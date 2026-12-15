@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { canShareResult } from '../../../src/domain/share';
 import type { ReactionKind } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
-import { Avatar, EmptyState, QueryStatus, Screen } from '../../../src/ui/components';
+import { Avatar, EmptyState, Icon, QueryStatus, Screen } from '../../../src/ui/components';
+import { PressScale } from '../../../src/ui/motion';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { colors, text, heading } from '../../../src/ui/theme';
 
@@ -82,6 +84,17 @@ export default function Feed() {
                   </Text>
                 );
               })}
+              {post.authorId === user?.id && canShareResult(post) ? (
+                <PressScale
+                  accessibilityRole="button"
+                  accessibilityLabel="Share your result as a card"
+                  onPress={() => router.push(`/(main)/share/${post.id}`)}
+                  style={styles.share}
+                >
+                  <Icon name="share-outline" size={15} color={colors.primaryInk} />
+                  <Text style={styles.shareText}>Share</Text>
+                </PressScale>
+              ) : null}
             </View>
             <TextInput
               accessibilityLabel={`Comment on ${post.author.displayName}'s activity`}
@@ -127,7 +140,9 @@ const styles = StyleSheet.create({
   body: { ...text(15), lineHeight: 21 },
   map: { backgroundColor: colors.bgSunken, borderRadius: 14, padding: 12, gap: 4 },
   mapTitle: { ...text(14, '700') },
-  reactions: { flexDirection: 'row', gap: 8 },
+  reactions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  share: { flexDirection: 'row', alignItems: 'center', gap: 5, marginLeft: 'auto', backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  shareText: { ...text(13, '800', colors.primaryInk) },
   react: { ...text(13, '700', colors.muted), borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   reactOn: { backgroundColor: colors.lime, color: colors.limeInk, borderColor: colors.lime },
   notice: { ...text(14, '600', colors.text), backgroundColor: colors.warnBg, borderRadius: 12, padding: 12 },
