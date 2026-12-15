@@ -165,7 +165,7 @@ function Stat({ icon, label, value, sub }: { icon: 'calendar-outline' | 'priceta
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 48 },
-  hero: { height: 320, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingBottom: 8, justifyContent: 'flex-end', gap: 8, backgroundColor: colors.photoBg },
+  hero: { height: 320, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingBottom: 8, justifyContent: 'flex-end', gap: 8, backgroundColor: colors.photoBg, overflow: 'hidden' },
   title: { ...heading(40) },
   host: { ...text(14, '600', colors.muted) },
   flex: { flex: 1, gap: 2 },
