@@ -1,0 +1,12 @@
+{
+  "email": "paolo_reyes@demo.mova.app",
+  "pages": [
+    { "name": "1-home", "path": "/" },
+    { "name": "2-feed", "path": "/feed" },
+    { "name": "3-events", "path": "/events" },
+    { "name": "4-event", "path": "/event/evt-dink" },
+    { "name": "5-court-booking", "path": "/court/ven-gym" },
+    { "name": "6-profile", "path": "/profile" },
+    { "name": "7-plus", "path": "/plus" }
+  ]
+}
