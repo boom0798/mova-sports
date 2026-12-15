@@ -1,8 +1,14 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { type Badge, type Streak, streakNudge } from '../domain/streaks';
-import { Icon, type IconName } from './components';
+import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { type Badge, type Streak, streakMilestone, streakNudge } from '../domain/streaks';
+import { Icon, type IconName, Pill } from './components';
 import { FadeIn } from './motion';
 import { colors, glow, heading, kicker, lift, text } from './theme';
+
+// A warm gold glow for earned things: badges and streak milestones.
+const goldGlow: ViewStyle = Platform.select({
+  web: { boxShadow: '0 8px 26px rgba(201, 168, 106, 0.30)' } as ViewStyle,
+  default: { shadowColor: colors.gold, shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+}) as ViewStyle;
 
 function weekLabel(week: string): string {
   return new Intl.DateTimeFormat('en-PH', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(`${week}T00:00:00Z`));
@@ -11,6 +17,8 @@ function weekLabel(week: string): string {
 /** The weekly streak: a flame, the number of weeks, and the last eight weeks as a strip. */
 export function StreakCard({ streak }: { streak: Streak }) {
   const alive = streak.weeks > 0;
+  const milestone = streakMilestone(streak.weeks);
+  const bestIsMilestone = streakMilestone(streak.best).reached !== null;
   return (
     <View
       accessible
@@ -28,10 +36,16 @@ export function StreakCard({ streak }: { streak: Streak }) {
           </Text>
         </View>
         <View style={styles.best}>
-          <Text style={kicker()}>Best</Text>
-          <Text style={heading(24)}>{streak.best}</Text>
+          <Text style={kicker(bestIsMilestone ? colors.gold : colors.muted)}>Best</Text>
+          <Text style={heading(24, bestIsMilestone ? colors.gold : colors.text)}>{streak.best}</Text>
         </View>
       </View>
+      {milestone.reached ? (
+        <View style={styles.milestone}>
+          <Pill label={`${milestone.reached}-week milestone`} tone="gold" />
+          {milestone.next ? <Text style={styles.milestoneNext}>Next at {milestone.next} weeks</Text> : null}
+        </View>
+      ) : null}
       <View style={styles.strip}>
         {streak.recent.map((week) => (
           <View key={week.week} style={styles.weekCol}>
@@ -56,8 +70,8 @@ function BadgeTile({ badge, index }: { badge: Badge; index: number }) {
         accessibilityLabel={`${badge.title}. ${badge.detail}. ${badge.earned ? 'Earned.' : `${Math.floor(badge.value)} of ${badge.goal}.`}`}
         style={[styles.tile, badge.earned && styles.tileOn]}
       >
-        <View style={[styles.medal, badge.earned ? [styles.medalOn, glow] : null]}>
-          <Icon name={(badge.earned ? badge.icon : `${badge.icon}-outline`) as IconName} size={24} color={badge.earned ? colors.primaryInk : colors.muted} />
+        <View style={[styles.medal, badge.earned ? [styles.medalOn, goldGlow] : null]}>
+          <Icon name={(badge.earned ? badge.icon : `${badge.icon}-outline`) as IconName} size={24} color={badge.earned ? colors.goldInk : colors.muted} />
         </View>
         <Text style={[styles.tileTitle, !badge.earned && styles.tileTitleOff]} numberOfLines={1}>
           {badge.title}
@@ -105,16 +119,19 @@ const styles = StyleSheet.create({
   weekText: { ...text(12, '600', colors.muted) },
   weekTextNow: { color: colors.brand, fontWeight: '800' },
   nudge: { ...text(14, '600', colors.text), lineHeight: 20 },
+  milestone: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  milestoneNext: { ...text(12, '600', colors.muted) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
   tileWrap: { width: '33.333%', padding: 5 },
   tile: { backgroundColor: colors.bgRaised, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 8, alignItems: 'center', minHeight: 150 },
-  tileOn: { borderColor: colors.panelLine, backgroundColor: colors.panel },
+  // Earned badges are gold, so they feel won rather than handed out.
+  tileOn: { borderColor: colors.goldLine, backgroundColor: colors.goldSoft },
   medal: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken, borderWidth: 1, borderColor: colors.line },
-  medalOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  medalOn: { backgroundColor: colors.gold, borderColor: colors.gold },
   tileTitle: { ...text(13, '800'), textAlign: 'center' },
   tileTitleOff: { color: colors.muted },
-  earned: { ...kicker(colors.brand) },
+  earned: { ...kicker(colors.gold) },
   bar: { alignSelf: 'stretch', height: 4, borderRadius: 2, backgroundColor: colors.bgSunken, overflow: 'hidden' },
-  barFill: { height: 4, borderRadius: 2, backgroundColor: colors.brand },
+  barFill: { height: 4, borderRadius: 2, backgroundColor: colors.gold },
   tileDetail: { ...text(12, '500', colors.muted), textAlign: 'center', lineHeight: 16 },
 });

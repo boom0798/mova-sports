@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badges, streakNudge, weekOf, weeklyStreak } from '../src/domain/streaks';
+import { badges, streakMilestone, streakNudge, weekOf, weeklyStreak } from '../src/domain/streaks';
 
 // Tuesday 15 Dec 2026, 10:00 in Manila.
 const now = new Date('2026-12-15T02:00:00Z');
@@ -61,5 +61,14 @@ describe('badges', () => {
 
   it('caps progress at the goal', () => {
     expect(badges({ ...base, totalKm: 80 }).find((badge) => badge.id === 'ten-k')?.value).toBe(10);
+  });
+});
+
+describe('streak milestones', () => {
+  it('marks the biggest milestone reached and the next one', () => {
+    expect(streakMilestone(3)).toEqual({ reached: null, next: 4 });
+    expect(streakMilestone(4)).toEqual({ reached: 4, next: 8 });
+    expect(streakMilestone(13)).toEqual({ reached: 12, next: 26 });
+    expect(streakMilestone(60)).toEqual({ reached: 52, next: null });
   });
 });

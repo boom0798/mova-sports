@@ -95,6 +95,16 @@ export function badges(input: BadgeInput): Badge[] {
 }
 
 /** One line under the streak that says what to do next. */
+/** Streak lengths worth marking in gold. */
+export const STREAK_MILESTONES = [4, 8, 12, 26, 52] as const;
+
+/** The biggest milestone a streak has reached, if any, and the next one to aim for. */
+export function streakMilestone(weeks: number): { reached: number | null; next: number | null } {
+  const reached = [...STREAK_MILESTONES].reverse().find((goal) => weeks >= goal) ?? null;
+  const next = STREAK_MILESTONES.find((goal) => weeks < goal) ?? null;
+  return { reached, next };
+}
+
 export function streakNudge(streak: Streak): string {
   if (streak.weeks === 0) return 'Join a session or log an activity this week to start a streak.';
   if (streak.thisWeekDone) return `This week counts. Keep moving next week to make it ${streak.weeks + 1}.`;
