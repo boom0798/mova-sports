@@ -1,0 +1,10 @@
+{
+  "email": "paolo_reyes@demo.mova.app",
+  "pages": [
+    { "name": "1-settings-levels", "path": "/settings", "scroll": 330 },
+    { "name": "2-profile-level", "path": "/profile", "scroll": 520 },
+    { "name": "3-sessions-fit", "path": "/events", "click": ["Only sessions that fit my level"], "role": "switch" },
+    { "name": "4-event-fit", "path": "/event/evt-5k", "scroll": 330 },
+    { "name": "5-player", "path": "/user/demo-maya" }
+  ]
+}
