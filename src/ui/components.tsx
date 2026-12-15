@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
   choiceWrap: { gap: 4 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: radius.field, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 12 },
-  toggleOn: { borderColor: colors.panelLine, backgroundColor: colors.panel },
+  toggleOn: { borderColor: colors.primary, backgroundColor: colors.lime },
   toggleCopy: { flex: 1, gap: 2 },
   toggleLabel: { ...text(15, '700') },
   toggleHelp: { ...text(13, '400', colors.muted), lineHeight: 18 },
