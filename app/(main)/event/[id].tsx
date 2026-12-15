@@ -101,8 +101,8 @@ export default function EventScreen() {
                 </View>
                 <Text style={styles.panelBody}>
                   {isHost
-                    ? `You are aiming for the ${targetWeekLabel(item.startsAt, item.timezone).toLowerCase()}. People who join are showing interest. Set the date when you know it, and everyone who joined gets a notice.`
-                    : `${item.host.displayName.split(' ')[0]} is aiming for the ${targetWeekLabel(item.startsAt, item.timezone).toLowerCase()}. Join to show you are interested. You will get a notice when the date is set.`}
+                    ? `You are aiming for the ${targetWeekLabel(item.startsAt, item.timezone).replace('Week', 'week')}. People who join are showing interest. Set the date when you know it, and everyone who joined gets a notice.`
+                    : `${item.host.displayName.split(' ')[0]} is aiming for the ${targetWeekLabel(item.startsAt, item.timezone).replace('Week', 'week')}. Join to show you are interested. You will get a notice when the date is set.`}
                 </Text>
                 {isHost && !dating ? <Button label="Set the date" icon="calendar-outline" onPress={() => setDating(true)} /> : null}
                 {isHost && dating ? (

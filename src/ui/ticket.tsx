@@ -14,7 +14,7 @@ import { colors, heading, kicker, lift, text } from './theme';
 export function TicketCard({ event, onPress, compact = false }: { event: EventItem; onPress: () => void; compact?: boolean }) {
   const when = ticketDate(event);
   const timeLine = event.dateTbd ? `${targetWeekLabel(event.startsAt, event.timezone)} · date TBD` : when.time;
-  const whenSpoken = event.dateTbd ? `date to be decided, ${targetWeekLabel(event.startsAt, event.timezone).toLowerCase()}` : `${when.weekday} ${when.day} ${when.month} at ${when.time}`;
+  const whenSpoken = event.dateTbd ? `date to be decided, ${targetWeekLabel(event.startsAt, event.timezone).replace('Week', 'week')}` : `${when.weekday} ${when.day} ${when.month} at ${when.time}`;
   const seats = seatStatus(event);
   const price = priceLabel(event.pricePhp, event.pricingType);
   const live = isLive(event);
