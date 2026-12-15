@@ -90,7 +90,7 @@ export default function Home() {
 
         <View style={styles.ask}>
           <View style={styles.askMark} pointerEvents="none">
-            <WaveMark width={260} color="rgba(190, 230, 57, 0.10)" />
+            <WaveMark width={260} color="rgba(190, 230, 57, 0.14)" />
           </View>
           <Text style={styles.askKicker}>Move together</Text>
           <Text style={styles.askTitle}>Looking for people to move with?</Text>

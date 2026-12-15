@@ -1,48 +1,49 @@
-// MOVA's dark theme: layered charcoal, bone white text, and the brand lime (#BEE639) as the one bright accent.
-// Gold and coral are quiet supporting colors, each kept to one job so it still means something.
+// MOVA's light theme: white cards on a soft off-white page, near-black text, and the brand lime (#BEE639) as the one bright accent.
+// Lime is too light to read as text on white, so it fills buttons, chips and highlights with dark text on top,
+// and a deeper green carries links, icons and small accent text. Gold and coral each keep one job.
 export const colors = {
-  bg: '#0A0B0A',
-  // Three charcoal layers give depth without borders: page, cards, then sheets and bars that float above.
-  bgRaised: '#151513',
-  bgSunken: '#1D1D1A',
-  bgSheet: '#232320',
-  line: '#2B2B27',
-  // Bone white reads softer than pure white.
-  text: '#F2F0EA',
-  muted: '#A9A69C',
+  // Page, cards, and sunken fields. Sheets and bars float above on white with a soft shadow.
+  bg: '#F4F5F1',
+  bgRaised: '#FFFFFF',
+  bgSunken: '#ECEEE8',
+  bgSheet: '#FFFFFF',
+  line: '#E3E6DE',
+  text: '#111311',
+  muted: '#5E655A',
   // Soft lime: quiet highlights such as a banner or a selected filter that should not shout.
-  lime: '#1E2A10',
-  limeInk: '#D6F27A',
-  // The one strong accent: main buttons, the selected tab, chosen times.
+  lime: '#EEF6DA',
+  limeInk: '#33550A',
+  // The one strong accent: main buttons, the selected tab pill, chosen times. Always with dark text on it.
   primary: '#BEE639',
-  primaryInk: '#0A0B0A',
-  brand: '#BEE639',
-  // Warm coral: live games, the last spots in a session, and urgent alerts or errors. Nothing else.
-  coral: '#FF6B4A',
-  coralSoft: '#33170F',
-  danger: '#FF6B4A',
-  // Champagne gold: MOVA Plus, badges and streak milestones only, so it feels earned.
-  gold: '#C9A86A',
-  goldSoft: '#2A2417',
-  goldLine: '#5A4A2C',
-  goldInk: '#0A0B0A',
-  warn: '#F2C14E',
-  chip: '#151513',
-  link: '#BEE639',
+  primaryInk: '#111311',
+  // Deep green for accent text and icons on white (links, kickers, active tab icon).
+  brand: '#3F6B0A',
+  // Coral: live games, the last spots in a session, and urgent alerts or errors. Nothing else.
+  coral: '#C2410C',
+  coralSoft: '#FEF1EC',
+  danger: '#C2410C',
+  // Gold: MOVA Plus, badges and streak milestones only, so it feels earned.
+  gold: '#7D5F24',
+  goldSoft: '#F7F0E1',
+  goldLine: '#E4D3AC',
+  goldInk: '#FFFFFF',
+  warn: '#8A5A00',
+  chip: '#FFFFFF',
+  link: '#3F6B0A',
   // Borders of things you type in or tap (fields, chips, outline buttons). 3:1 on cards.
-  field: '#67645B',
-  // Feature panels (the ask card, the court owner card, the shop hero) and the text on them.
-  panel: '#11160B',
-  panelLine: '#33451A',
-  onDark: '#F2F0EA',
-  onDarkMuted: '#D2CFC6',
+  field: '#8C9387',
+  // Feature panels (the ask card, the court owner card, the shop hero): a deep near-black card that pops on the light page.
+  panel: '#151915',
+  panelLine: '#2B3329',
+  onDark: '#FFFFFF',
+  onDarkMuted: '#C9CDC4',
   // Hours that are past or closed, and photo placeholders.
-  off: '#1A1A18',
-  offLine: '#272724',
-  offText: '#86837A',
-  photoBg: '#1F1F1C',
-  warnBg: '#3A2F10',
+  off: '#F0F1ED',
+  offLine: '#E3E6DE',
+  offText: '#6E7569',
+  photoBg: '#E6E9E2',
+  warnBg: '#FBF1DC',
   // Dims a photo so white text on it stays readable.
-  scrim: 'rgba(5, 6, 5, 0.62)',
-  backdrop: 'rgba(0, 0, 0, 0.6)',
+  scrim: 'rgba(5, 6, 5, 0.55)',
+  backdrop: 'rgba(17, 19, 17, 0.42)',
 };

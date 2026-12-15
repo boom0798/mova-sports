@@ -58,7 +58,7 @@ export default function CourtScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <RemoteImage url={venue.coverUrl} style={StyleSheet.absoluteFillObject} label={`${venue.name} photo`} />
-          <LinearGradient colors={['rgba(10,11,10,0.05)', 'rgba(10,11,10,0.4)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFillObject} />
+          <LinearGradient colors={['rgba(244,245,241,0)', 'rgba(244,245,241,0.6)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFillObject} />
           <Text style={styles.heroKicker}>Book a court</Text>
           <Text style={styles.title}>{venue.name.replace('[DEMO] ', '')}</Text>
         </View>

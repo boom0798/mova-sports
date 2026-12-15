@@ -53,7 +53,7 @@ export default function EventScreen() {
           <>
             <View style={styles.hero}>
               <RemoteImage url={item.coverUrl} style={StyleSheet.absoluteFillObject} label={`${item.title} cover`} />
-              <LinearGradient colors={['rgba(10,11,10,0.1)', 'rgba(10,11,10,0.35)', colors.bg]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFillObject} />
+              <LinearGradient colors={['rgba(244,245,241,0)', 'rgba(244,245,241,0.6)', colors.bg]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFillObject} />
               <View style={styles.row}>
                 {isLive(item) ? <Pill label="Live now" tone="live" /> : null}
                 <Pill label={SPORT_LABEL[item.sport]} />
