@@ -99,7 +99,7 @@ export function ChatSheet({
 
 const styles = StyleSheet.create({
   mark: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  markEvent: { backgroundColor: colors.lime, borderColor: colors.panelLine },
+  markEvent: { backgroundColor: colors.lime, borderColor: colors.lime },
   markGroup: { backgroundColor: colors.bgSunken, borderColor: colors.line },
   markCorner: {
     position: 'absolute',
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.primary,
     borderWidth: 2,
-    borderColor: colors.bg,
+    borderColor: colors.bgRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },

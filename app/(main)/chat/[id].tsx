@@ -543,8 +543,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 14,
     backgroundColor: colors.lime,
-    borderWidth: 1,
-    borderColor: colors.panelLine,
   },
   noticeText: { ...text(13, '600', colors.limeInk), flex: 1 },
   composerWrap: {
@@ -553,7 +551,7 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'ios' ? 24 : 12,
     borderTopWidth: 1,
     borderTopColor: colors.line,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.bgRaised,
     gap: 6,
   },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
