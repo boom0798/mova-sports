@@ -10,7 +10,7 @@ import { PressScale } from './motion';
 import { colors, heading, kicker, lift, text } from './theme';
 
 /** An event as a ticket: photo on top, a lime date stub, and how full it is. */
-export function TicketCard({ event, onPress, compact = false }: { event: EventItem; onPress: () => void; compact?: boolean }) {
+export function TicketCard({ event, onPress, compact = false, levelTag }: { event: EventItem; onPress: () => void; compact?: boolean; levelTag?: string | null }) {
   const when = dateParts(event.startsAt, event.timezone);
   const seats = seatStatus(event);
   const price = priceLabel(event.pricePhp, event.pricingType);
@@ -18,7 +18,7 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
   return (
     <PressScale
       accessibilityRole="button"
-      accessibilityLabel={`${event.title}, ${when.weekday} ${when.day} ${when.month} at ${when.time}, ${event.locationName}, ${price}, ${seats.label}`}
+      accessibilityLabel={`${event.title}${levelTag ? `, ${levelTag}` : ''}, ${when.weekday} ${when.day} ${when.month} at ${when.time}, ${event.locationName}, ${price}, ${seats.label}`}
       onPress={onPress}
       style={[styles.card, compact && styles.compact]}
     >
@@ -26,8 +26,15 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
         <RemoteImage url={event.coverUrl} style={StyleSheet.absoluteFillObject} label={`${event.title} photo`} />
         <LinearGradient colors={['rgba(5,6,5,0.05)', 'rgba(5,6,5,0.25)', 'rgba(5,6,5,0.92)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFillObject} />
         <View style={styles.heroTop}>
-          <View style={styles.glass}>
-            <Text style={styles.glassText}>{SPORT_LABEL[event.sport]}</Text>
+          <View style={styles.pills}>
+            <View style={styles.glass}>
+              <Text style={styles.glassText}>{SPORT_LABEL[event.sport]}</Text>
+            </View>
+            {levelTag ? (
+              <View style={[styles.glass, styles.levelPill]}>
+                <Text style={[styles.glassText, styles.levelText]}>{levelTag}</Text>
+              </View>
+            ) : null}
           </View>
           <View style={[styles.glass, price === 'Free' ? styles.free : null]}>
             <Text style={[styles.glassText, price === 'Free' ? styles.freeText : null]}>{price}</Text>
@@ -77,6 +84,9 @@ const styles = StyleSheet.create({
   hero: { height: 176, justifyContent: 'space-between', padding: 14, backgroundColor: colors.photoBg, overflow: 'hidden' },
   heroCompact: { height: 148 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  pills: { flexDirection: 'row', gap: 6, flexShrink: 1 },
+  levelPill: { borderColor: colors.brand },
+  levelText: { color: colors.brand },
   glass: { backgroundColor: 'rgba(10, 11, 10, 0.6)', borderColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   glassText: { ...text(12, '700', colors.onDark), letterSpacing: 0.3 },
   free: { backgroundColor: colors.primary, borderColor: colors.primary },
