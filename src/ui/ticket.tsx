@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { priceLabel } from '../domain/pricing';
 import { SPORT_LABEL } from '../domain/sports';
-import { dateParts, seatStatus } from '../domain/ticket';
+import { dateParts, isLive, seatStatus } from '../domain/ticket';
 import type { EventItem } from '../domain/types';
 import { Icon } from './components';
 import { RemoteImage } from './meetups';
@@ -14,11 +14,13 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
   const when = dateParts(event.startsAt, event.timezone);
   const seats = seatStatus(event);
   const price = priceLabel(event.pricePhp, event.pricingType);
-  const barColor = seats.tone === 'full' ? colors.danger : seats.tone === 'low' ? colors.warn : colors.brand;
+  const live = isLive(event);
+  // Coral is kept for what is urgent: a game being played now and the last few spots.
+  const barColor = seats.tone === 'full' || seats.tone === 'low' ? colors.coral : colors.brand;
   return (
     <PressScale
       accessibilityRole="button"
-      accessibilityLabel={`${event.title}, ${when.weekday} ${when.day} ${when.month} at ${when.time}, ${event.locationName}, ${price}, ${seats.label}`}
+      accessibilityLabel={`${live ? 'Live now, ' : ''}${event.title}, ${when.weekday} ${when.day} ${when.month} at ${when.time}, ${event.locationName}, ${price}, ${seats.label}`}
       onPress={onPress}
       style={[styles.card, compact && styles.compact]}
     >
@@ -26,8 +28,16 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
         <RemoteImage url={event.coverUrl} style={StyleSheet.absoluteFillObject} label={`${event.title} photo`} />
         <LinearGradient colors={['rgba(5,6,5,0.05)', 'rgba(5,6,5,0.25)', 'rgba(5,6,5,0.92)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFillObject} />
         <View style={styles.heroTop}>
-          <View style={styles.glass}>
-            <Text style={styles.glassText}>{SPORT_LABEL[event.sport]}</Text>
+          <View style={styles.heroTags}>
+            {live ? (
+              <View style={[styles.glass, styles.live]}>
+                <View style={styles.liveDot} />
+                <Text style={[styles.glassText, styles.liveText]}>LIVE</Text>
+              </View>
+            ) : null}
+            <View style={styles.glass}>
+              <Text style={styles.glassText}>{SPORT_LABEL[event.sport]}</Text>
+            </View>
           </View>
           <View style={[styles.glass, price === 'Free' ? styles.free : null]}>
             <Text style={[styles.glassText, price === 'Free' ? styles.freeText : null]}>{price}</Text>
@@ -77,7 +87,11 @@ const styles = StyleSheet.create({
   hero: { height: 176, justifyContent: 'space-between', padding: 14, backgroundColor: colors.photoBg, overflow: 'hidden' },
   heroCompact: { height: 148 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  glass: { backgroundColor: 'rgba(10, 11, 10, 0.6)', borderColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  heroTags: { flexDirection: 'row', gap: 6 },
+  glass: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(10, 11, 10, 0.6)', borderColor: 'rgba(242,240,234,0.14)', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  live: { backgroundColor: colors.coralSoft, borderColor: colors.coral },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.coral },
+  liveText: { color: colors.coral, letterSpacing: 1 },
   glassText: { ...text(12, '700', colors.onDark), letterSpacing: 0.3 },
   free: { backgroundColor: colors.primary, borderColor: colors.primary },
   freeText: { color: colors.primaryInk },
@@ -100,6 +114,6 @@ const styles = StyleSheet.create({
   barFill: { height: 5, borderRadius: 3 },
   status: { ...text(12, '700', colors.muted) },
   statusMine: { color: colors.brand },
-  statusFull: { color: colors.danger },
-  statusLow: { color: colors.warn },
+  statusFull: { color: colors.coral },
+  statusLow: { color: colors.coral },
 });

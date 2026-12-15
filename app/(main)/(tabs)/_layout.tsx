@@ -84,10 +84,10 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(20, 22, 20, 0.86)',
+    backgroundColor: 'rgba(35, 35, 32, 0.88)',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(242, 240, 234, 0.08)',
     ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' } as ViewStyle) : null),
     paddingHorizontal: 8,
     paddingVertical: 6,
