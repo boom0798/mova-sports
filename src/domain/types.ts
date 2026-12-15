@@ -45,6 +45,8 @@ export interface Profile {
   isSteward: boolean;
   accountType: AccountType;
   deletedAt: string | null;
+  /** Self-rated level per sport. Players set it themselves; MOVA never rates anyone. */
+  skills: Partial<Record<Sport, Exclude<SkillLevel, 'all'>>>;
 }
 
 export interface Post {
@@ -296,6 +298,7 @@ export interface ProfilePatch {
   coverUrl?: string | null;
   homeLat?: number | null;
   homeLng?: number | null;
+  skills?: Partial<Record<Sport, Exclude<SkillLevel, 'all'>>>;
 }
 
 export interface SignUpInput {

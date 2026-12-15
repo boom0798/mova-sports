@@ -1,6 +1,7 @@
 import { courtProblem, daySlots, hoursLabel, slotKey, type CourtBooking } from '../domain/courts';
 import { planPush, type PushDecision } from '../domain/push';
 import { validatePost } from '../domain/validate';
+import { cleanSkills } from '../domain/skill';
 import { addCartLine, swatchHex, type ColorVariant, type ShopFront } from '../domain/shop';
 import { sortChats, validateChatMessage } from '../domain/chat';
 import type {
@@ -110,6 +111,7 @@ function mapProfile(row: Row): Profile {
     isSteward: row.is_steward === true,
     accountType: text(row, 'account_type') === 'court_owner' ? 'court_owner' : 'player',
     deletedAt: typeof row.deleted_at === 'string' ? row.deleted_at : null,
+    skills: cleanSkills(row.skill_levels),
   };
 }
 
@@ -345,6 +347,7 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       if (patch.coverUrl !== undefined) row.cover_url = patch.coverUrl;
       if (patch.homeLat !== undefined) row.home_lat = patch.homeLat;
       if (patch.homeLng !== undefined) row.home_lng = patch.homeLng;
+      if (patch.skills !== undefined) row.skill_levels = cleanSkills(patch.skills);
       const { error } = await supabase.from('profiles').update(row).eq('id', id);
       if (error) fail(error, 'Could not update your profile.');
       onMutate?.();

@@ -196,6 +196,7 @@ function person(input: {
   visibility?: Profile['visibility'];
   steward?: boolean;
   courtOwner?: boolean;
+  skills?: Profile['skills'];
 }): Profile {
   return {
     id: input.id,
@@ -219,6 +220,7 @@ function person(input: {
     isSteward: input.steward ?? false,
     accountType: input.courtOwner ? 'court_owner' : 'player',
     deletedAt: null,
+    skills: input.skills ?? {},
   };
 }
 
@@ -230,6 +232,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Maya Santos',
       city: 'davao',
       sports: ['pickleball', 'running'],
+      skills: { pickleball: 'intermediate', running: 'beginner' },
       color: '#BEE639',
       bio: 'Demo player. Organizes the Saturday dink at People\'s Park and jogs the coastal road when the courts are full.',
     }),
@@ -239,6 +242,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Paolo Reyes',
       city: 'tagum',
       sports: ['basketball', 'running'],
+      skills: { basketball: 'competitive', running: 'intermediate' },
       color: '#E7F2B0',
       bio: 'Demo player. Opens the gym in Tagum on weeknights and joins the plaza run when he can.',
     }),
@@ -295,6 +299,7 @@ export function buildDemo(now = new Date()): DemoDb {
       displayName: 'Bea Ong',
       city: 'tagum',
       sports: ['step_dance', 'pickleball'],
+      skills: { step_dance: 'intermediate', pickleball: 'beginner' },
       color: '#F5F7F2',
       bio: 'Demo player. Splits weekends between step practice and a social dink.',
     }),

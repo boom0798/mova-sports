@@ -2,10 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SPORTS, type City, type Sport, type Visibility } from '../../src/domain/types';
+import { type Skills } from '../../src/domain/skill';
 import { SPORT_LABEL } from '../../src/domain/sports';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, CitySwitch, Field, QueryStatus, Screen, SportChips } from '../../src/ui/components';
+import { SkillPicker } from '../../src/ui/skill';
 import { colors, text } from '../../src/ui/theme';
 
 export default function Settings() {
@@ -16,6 +18,7 @@ export default function Settings() {
   const [city, setCity] = useState<City>(user?.city ?? 'tagum');
   const [sports, setSports] = useState<Sport[]>(user?.sports ?? []);
   const [visibility, setVisibility] = useState<Visibility>(user?.visibility ?? 'public');
+  const [skills, setSkills] = useState<Skills>(user?.skills ?? {});
   const [confirm, setConfirm] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,6 +55,9 @@ export default function Settings() {
           }}
         />
         <Text style={styles.meta}>{sports.map((sport) => SPORT_LABEL[sport]).join(', ') || 'None selected. Tap a sport to toggle it.'}</Text>
+        <Text style={styles.label}>Your level in each sport</Text>
+        <Text style={styles.meta}>You rate yourself. It shows on your profile and helps match you with sessions at the right level.</Text>
+        <SkillPicker sports={sports} value={skills} onChange={setSkills} />
         <Text style={styles.label}>Who can see your profile</Text>
         <View style={styles.row}>
           {(['public', 'members', 'private'] as Visibility[]).map((item) => (
@@ -61,7 +67,7 @@ export default function Settings() {
         <Button
           label={busy ? 'Saving…' : 'Save profile'}
           disabled={busy}
-          onPress={() => save({ displayName, bio, city, sports, visibility })}
+          onPress={() => save({ displayName, bio, city, sports, visibility, skills: Object.fromEntries(Object.entries(skills).filter(([sport]) => sports.includes(sport as Sport))) })}
         />
         <Button label={user.showCity ? 'Hide city' : 'Show city'} tone="ghost" onPress={() => save({ showCity: !user.showCity })} />
         <Button label={user.allowMessages ? 'Stop notes' : 'Allow notes'} tone="ghost" onPress={() => save({ allowMessages: !user.allowMessages })} />

@@ -43,6 +43,7 @@ import type {
   SignUpInput,
   Sport,
 } from '../domain/types';
+import { cleanSkills } from '../domain/skill';
 import { MovaError, type MovaApi } from './api';
 import { buildDemo, seedChats, type DemoChatThread, type DemoDb, type DemoPost } from './demoSeed';
 
@@ -404,6 +405,7 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
         isSteward: false,
         accountType: input.accountType === 'court_owner' ? 'court_owner' : 'player',
         deletedAt: null,
+        skills: {},
       };
       if (profile.accountType === 'court_owner') profile.bio = 'Court owner on MOVA.';
       db.profiles.push(profile);
@@ -461,6 +463,7 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       if (patch.coverUrl !== undefined) me.coverUrl = patch.coverUrl;
       if (patch.homeLat !== undefined) me.homeLat = patch.homeLat;
       if (patch.homeLng !== undefined) me.homeLng = patch.homeLng;
+      if (patch.skills !== undefined) me.skills = cleanSkills(patch.skills);
       persist();
       return me;
     },
@@ -1604,6 +1607,8 @@ function load(storage?: DemoStorage): DemoDb {
         if (!Array.isArray(parsed.chatThreads)) Object.assign(parsed, seedChats(new Date()));
         if (!Array.isArray(parsed.chatMessages)) parsed.chatMessages = [];
         if (!Array.isArray(parsed.chatReads)) parsed.chatReads = [];
+        // Saved before skill levels existed: start everyone with none rather than break.
+        for (const profile of parsed.profiles) profile.skills = cleanSkills(profile.skills);
         return parsed;
       }
     } catch {
