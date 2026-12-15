@@ -43,16 +43,16 @@ export const ResultCard = forwardRef<View, { post: Post; look: CardStyle; width:
       )}
       <View style={[styles.inner, { padding: 22 * scale }]}>
         <View style={styles.top}>
-          <BrandLockup />
+          <BrandLockup color={colors.primary} />
           <Text style={styles.date}>{cardDate(post.createdAt)}</Text>
         </View>
         <View style={styles.bottom}>
-          <Text style={kicker(colors.brand)}>{result.sport}</Text>
+          <Text style={kicker(colors.primary)}>{result.sport}</Text>
           <View style={styles.numberRow}>
             <Text style={[heading(Math.round(112 * scale), colors.onDark), styles.number]} numberOfLines={1} adjustsFontSizeToFit>
               {result.headline}
             </Text>
-            <Text style={[heading(Math.round(30 * scale), colors.brand), styles.unit]}>{result.unit}</Text>
+            <Text style={[heading(Math.round(30 * scale), colors.primary), styles.unit]}>{result.unit}</Text>
           </View>
           <View style={styles.stats}>
             {result.stats.map((stat) => (
@@ -78,7 +78,8 @@ export const ResultCard = forwardRef<View, { post: Post; look: CardStyle; width:
 });
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 24, overflow: 'hidden', backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.line },
+  // The card is a poster for other apps, so it stays dark with lime whatever the app theme is.
+  card: { borderRadius: 24, overflow: 'hidden', backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line },
   clean: { backgroundColor: colors.panel },
   bigWave: { position: 'absolute', left: '-20%', top: '30%', opacity: 0.9 },
   inner: { flex: 1, justifyContent: 'space-between' },

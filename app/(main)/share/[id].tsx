@@ -114,6 +114,6 @@ const styles = StyleSheet.create({
   lookOn: { backgroundColor: colors.primary },
   lookText: { ...text(14, '700', colors.muted) },
   lookTextOn: { color: colors.primaryInk },
-  message: { ...text(14, '600'), backgroundColor: colors.panel, borderColor: colors.panelLine, borderWidth: 1, borderRadius: 12, padding: 12 },
+  message: { ...text(14, '600'), backgroundColor: colors.lime, color: colors.limeInk, borderRadius: 12, padding: 12 },
   note: { ...text(12, '500', colors.muted), textAlign: 'center' },
 });
