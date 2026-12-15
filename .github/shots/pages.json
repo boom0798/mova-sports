@@ -1,0 +1,10 @@
+{
+  "email": "maya_santos@demo.mova.app",
+  "pages": [
+    { "name": "1-feed", "path": "/feed" },
+    { "name": "2-share-photo", "path": "/share/post-activity-maya", "full": true },
+    { "name": "3-share-clean", "click": ["Clean"], "role": "radio" },
+    { "name": "4-share-done", "download": "Share card" },
+    { "name": "5-post", "path": "/post/post-activity-maya" }
+  ]
+}
