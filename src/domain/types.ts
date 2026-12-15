@@ -322,9 +322,11 @@ export interface PartnerSettings {
   sports: Sport[];
   note: string;
   updatedAt: string | null;
+  /** When I can next pick a new area, or null if I can now. Changing area is limited so nobody can work out where others are. */
+  areaLockedUntil: string | null;
 }
 
-export type PartnerSettingsInput = Omit<PartnerSettings, 'updatedAt'>;
+export type PartnerSettingsInput = Omit<PartnerSettings, 'updatedAt' | 'areaLockedUntil'>;
 
 export interface PartnerFilter {
   sport: Sport | 'all';

@@ -66,16 +66,56 @@ create table if not exists public.partner_settings (
 
 alter table public.partner_settings enable row level security;
 
+-- Every new area pick, kept even when someone removes their settings, so the weekly limit holds.
+-- Someone who keeps moving their own area could compare distances and work out where another
+-- player is, so a player can pick a new area at most twice in any 7 days. Clearing it is always fine.
+create table if not exists public.partner_area_log (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  area text not null,
+  changed_at timestamptz not null default now()
+);
+
+create index if not exists partner_area_log_user_idx on public.partner_area_log (user_id, changed_at desc);
+
+alter table public.partner_area_log enable row level security;
+
 create or replace function public.partner_settings_touch()
 returns trigger
 language plpgsql
+security definer
 set search_path = public
 as $$
+declare
+  last_area text;
+  recent int;
 begin
   new.updated_at := now();
+  if new.area is not null then
+    select l.area into last_area
+      from public.partner_area_log l
+      where l.user_id = new.user_id
+      order by l.changed_at desc, l.id desc
+      limit 1;
+    if last_area is null and tg_op = 'UPDATE' then
+      last_area := old.area;
+    end if;
+    if last_area is distinct from new.area then
+      select count(*) into recent
+        from public.partner_area_log l
+        where l.user_id = new.user_id and l.changed_at > now() - interval '7 days';
+      if recent >= 2 then
+        raise exception 'area_change_limit: you can pick a new area twice a week'
+          using errcode = 'P0001';
+      end if;
+      insert into public.partner_area_log (user_id, area) values (new.user_id, new.area);
+    end if;
+  end if;
   return new;
 end;
 $$;
+
+revoke all on function public.partner_settings_touch() from public, anon, authenticated;
 
 drop trigger if exists partner_settings_touch on public.partner_settings;
 create trigger partner_settings_touch
@@ -446,6 +486,7 @@ as $$
 begin
   if new.deleted_at is not null and old.deleted_at is null then
     delete from public.partner_settings where user_id = new.id;
+    delete from public.partner_area_log where user_id = new.id;
     delete from public.partner_invites where status = 'pending' and (from_id = new.id or to_id = new.id);
   end if;
   return new;
@@ -465,6 +506,9 @@ revoke all on public.partner_invites from anon, authenticated;
 
 -- Owners write their own row; updated_at is set by the trigger.
 grant select, delete on public.partner_settings to authenticated;
+-- I can read my own area picks (to show when I can change again), and nobody can write them.
+revoke all on public.partner_area_log from public, anon, authenticated;
+grant select on public.partner_area_log to authenticated;
 grant insert (user_id, looking, city, area, sports, note) on public.partner_settings to authenticated;
 grant update (looking, city, area, sports, note) on public.partner_settings to authenticated;
 -- Invites are read-only to clients.
@@ -493,6 +537,11 @@ grant execute on function public.direct_chat_with(uuid) to authenticated;
 
 -- 9. Policies ----------------------------------------------------------------
 -- partner_areas has no policy at all: clients cannot read it.
+
+drop policy if exists partner_area_log_own on public.partner_area_log;
+create policy partner_area_log_own on public.partner_area_log
+  for select to authenticated
+  using (user_id = auth.uid());
 
 drop policy if exists partner_settings_own on public.partner_settings;
 create policy partner_settings_own on public.partner_settings

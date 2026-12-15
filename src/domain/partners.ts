@@ -242,3 +242,39 @@ export const INVITE_ACTION: Record<PartnerInviteState, string> = {
 export function cityShort(city: City): string {
   return city === 'davao' ? 'Davao' : 'Tagum';
 }
+
+// Area changes ---------------------------------------------------------------
+// Someone who keeps moving their own area could compare distances and work out where another
+// player is. So a player can pick a new area at most twice in any 7 days (the first pick and one
+// fix, then one change a week). Turning Looking off or clearing the area is always allowed.
+
+export const AREA_CHANGES_PER_WINDOW = 2;
+export const AREA_CHANGE_WINDOW_DAYS = 7;
+
+export interface AreaChange {
+  area: string;
+  changedAt: string;
+}
+
+/** Is moving to this area a new pick? Clearing it, or keeping the same one, is not. */
+export function isAreaChange(lastArea: string | null | undefined, nextArea: string | null | undefined): boolean {
+  return Boolean(nextArea) && nextArea !== (lastArea ?? null);
+}
+
+/** When the player can next pick a new area, or null if they can now. */
+export function areaLockedUntil(changes: Pick<AreaChange, 'changedAt'>[], now: Date): Date | null {
+  const windowMs = AREA_CHANGE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const recent = changes
+    .map((change) => Date.parse(change.changedAt))
+    .filter((time) => Number.isFinite(time) && now.getTime() - time < windowMs)
+    .sort((a, b) => b - a);
+  if (recent.length < AREA_CHANGES_PER_WINDOW) return null;
+  // The oldest pick that still counts drops out of the window first.
+  return new Date((recent[AREA_CHANGES_PER_WINDOW - 1] ?? now.getTime()) + windowMs);
+}
+
+/** The line a player sees when they try a new area too soon. */
+export function areaLockedMessage(until: Date, timeZone = 'Asia/Manila'): string {
+  const day = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(until);
+  return `You can pick a new area twice a week. You can change it again on ${day}.`;
+}

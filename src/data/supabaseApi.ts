@@ -4,7 +4,7 @@ import { validatePost } from '../domain/validate';
 import { cleanSkills } from '../domain/skill';
 import { addCartLine, swatchHex, type ColorVariant, type ShopFront } from '../domain/shop';
 import { sortChats, validateChatMessage } from '../domain/chat';
-import { cleanPartnerSettings, distanceBand, distanceLabel, inviteState, isPair, PARTNER_MAX_KM, radarAngle, type InviteRow } from '../domain/partners';
+import { areaLockedMessage, areaLockedUntil, cleanPartnerSettings, distanceBand, distanceLabel, inviteState, isPair, PARTNER_MAX_KM, radarAngle, type InviteRow } from '../domain/partners';
 import type {
   BoardRow,
   ChatKind,
@@ -843,11 +843,20 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
     },
     async getPartnerSettings(): Promise<PartnerSettings> {
       const id = await userId();
-      const { data, error } = await supabase.from('partner_settings').select('looking, city, area, sports, note, updated_at').eq('user_id', id).maybeSingle();
-      if (error) fail(error, 'Could not load your partner settings.');
+      const [settings, log] = await Promise.all([
+        supabase.from('partner_settings').select('looking, city, area, sports, note, updated_at').eq('user_id', id).maybeSingle(),
+        // Row Level Security returns only my own area picks.
+        supabase.from('partner_area_log').select('area, changed_at').eq('user_id', id).order('changed_at', { ascending: true }),
+      ]);
+      if (settings.error) fail(settings.error, 'Could not load your partner settings.');
+      if (log.error) fail(log.error, 'Could not load your partner settings.');
+      const changes = asRows(log.data).map((row) => ({ area: text(row, 'area'), changedAt: text(row, 'changed_at') }));
+      const locked = areaLockedUntil(changes, new Date());
+      const areaLocked = locked ? locked.toISOString() : null;
+      const data = settings.data;
       if (!data) {
         const me = await requireProfile();
-        return { looking: false, city: me.city, area: null, sports: [...me.sports], note: '', updatedAt: null };
+        return { looking: false, city: me.city, area: null, sports: [...me.sports], note: '', updatedAt: null, areaLockedUntil: areaLocked };
       }
       const row = data as Row;
       return {
@@ -857,16 +866,28 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
         sports: Array.isArray(row.sports) ? row.sports.filter((item): item is Sport => typeof item === 'string') : [],
         note: text(row, 'note'),
         updatedAt: text(row, 'updated_at') || null,
+        areaLockedUntil: areaLocked,
       };
     },
     async savePartnerSettings(input) {
       const id = await userId();
       const checked = cleanPartnerSettings(input);
       if (!checked.ok) throw new MovaError(checked.error);
+      // The database enforces the weekly area limit; check first so the message is friendly.
+      const current = await api.getPartnerSettings();
+      if (current.areaLockedUntil && checked.value.area && checked.value.area !== current.area) {
+        throw new MovaError(areaLockedMessage(new Date(current.areaLockedUntil)));
+      }
       const { error } = await supabase
         .from('partner_settings')
         .upsert({ user_id: id, ...checked.value }, { onConflict: 'user_id' });
-      if (error) fail(error, 'Could not save your partner settings.');
+      if (error) {
+        if (/area_change_limit/.test(error.message ?? '')) {
+          const again = await api.getPartnerSettings();
+          throw new MovaError(again.areaLockedUntil ? areaLockedMessage(new Date(again.areaLockedUntil)) : 'You can pick a new area twice a week.');
+        }
+        fail(error, 'Could not save your partner settings.');
+      }
       onMutate?.();
       return api.getPartnerSettings();
     },

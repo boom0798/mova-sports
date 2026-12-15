@@ -63,9 +63,12 @@ import {
   roundedAreaKm,
   sortPartners,
   type InviteRow,
+  areaLockedMessage,
+  areaLockedUntil,
+  isAreaChange,
 } from '../domain/partners';
 import { MovaError, type MovaApi } from './api';
-import { buildDemo, seedChats, seedPartners, type DemoChatThread, type DemoDb, type DemoPartnerSettings, type DemoPost } from './demoSeed';
+import { buildDemo, seedChats, seedPartners, type DemoChatThread, type DemoDb, type DemoAreaChange, type DemoPartnerSettings, type DemoPost } from './demoSeed';
 
 export interface DemoStorage {
   getItem(key: string): string | null;
@@ -382,6 +385,10 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
 
   // Partner matching -------------------------------------------------------
 
+  function areaLogOf(userId: string): DemoAreaChange[] {
+    return db.partnerAreaLog.filter((row) => row.userId === userId);
+  }
+
   function partnerSettingsOf(userId: string): DemoPartnerSettings | undefined {
     return db.partnerSettings.find((row) => row.userId === userId);
   }
@@ -502,6 +509,7 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       me.deletedAt = new Date().toISOString();
       db.sessionUserId = null;
       db.partnerSettings = db.partnerSettings.filter((row) => row.userId !== me.id);
+      db.partnerAreaLog = db.partnerAreaLog.filter((row) => row.userId !== me.id);
       db.partnerInvites = db.partnerInvites.filter((row) => row.status !== 'pending' || (row.fromId !== me.id && row.toId !== me.id));
       db.posts.forEach((post) => {
         if (post.authorId === me.id) post.moderationStatus = 'hidden';
@@ -1147,20 +1155,31 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
     async getPartnerSettings(): Promise<PartnerSettings> {
       const me = session();
       const row = partnerSettingsOf(me.id);
-      if (!row) return { looking: false, city: me.city, area: null, sports: [...me.sports], note: '', updatedAt: null };
-      return { looking: row.looking, city: row.city, area: row.area, sports: [...row.sports], note: row.note, updatedAt: row.updatedAt };
+      const locked = areaLockedUntil(areaLogOf(me.id), new Date());
+      const areaLocked = locked ? locked.toISOString() : null;
+      if (!row) return { looking: false, city: me.city, area: null, sports: [...me.sports], note: '', updatedAt: null, areaLockedUntil: areaLocked };
+      return { looking: row.looking, city: row.city, area: row.area, sports: [...row.sports], note: row.note, updatedAt: row.updatedAt, areaLockedUntil: areaLocked };
     },
     async savePartnerSettings(input) {
       const me = session();
       const checked = cleanPartnerSettings(input);
       if (!checked.ok) throw new MovaError(checked.error);
-      const updatedAt = new Date().toISOString();
+      const now = new Date();
+      const log = areaLogOf(me.id);
+      // The last area I picked, even if I cleared it since, so clearing and re-picking still counts.
+      const lastArea = log.length ? log[log.length - 1]!.area : partnerSettingsOf(me.id)?.area ?? null;
+      if (isAreaChange(lastArea, checked.value.area)) {
+        const locked = areaLockedUntil(log, now);
+        if (locked) throw new MovaError(areaLockedMessage(locked));
+        db.partnerAreaLog.push({ userId: me.id, area: checked.value.area!, changedAt: now.toISOString() });
+      }
+      const updatedAt = now.toISOString();
       const next: DemoPartnerSettings = { userId: me.id, ...checked.value, updatedAt };
       const index = db.partnerSettings.findIndex((row) => row.userId === me.id);
       if (index === -1) db.partnerSettings.push(next);
       else db.partnerSettings[index] = next;
       persist();
-      return { ...checked.value, updatedAt };
+      return api.getPartnerSettings();
     },
     async listPartners(filter) {
       const me = session();
@@ -1795,6 +1814,7 @@ function load(storage?: DemoStorage): DemoDb {
         if (!Array.isArray(parsed.chatReads)) parsed.chatReads = [];
         // Saved before partner matching existed: add the sample partners so the feature has something to show.
         if (!Array.isArray(parsed.partnerSettings) || !Array.isArray(parsed.partnerInvites)) Object.assign(parsed, seedPartners(new Date()));
+        if (!Array.isArray(parsed.partnerAreaLog)) parsed.partnerAreaLog = [];
         // Saved before skill levels existed: start everyone with none rather than break.
         for (const profile of parsed.profiles) profile.skills = cleanSkills(profile.skills);
         return parsed;

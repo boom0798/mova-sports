@@ -29,15 +29,16 @@ export function Toggle({ value, onChange, label, disabled }: { value: boolean; o
 }
 
 /** A pill-shaped choice chip. Lime fill with dark text when chosen. */
-export function Chip({ label, selected, onPress, icon }: { label: string; selected: boolean; onPress: () => void; icon?: Parameters<typeof Icon>[0]['name'] }) {
+export function Chip({ label, selected, onPress, icon, disabled }: { label: string; selected: boolean; onPress: () => void; icon?: Parameters<typeof Icon>[0]['name']; disabled?: boolean }) {
   return (
     <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled: Boolean(disabled) }}
       haptic="select"
+      disabled={disabled}
       onPress={onPress}
-      style={[styles.chip, selected && styles.chipOn]}
+      style={[styles.chip, selected && styles.chipOn, disabled && !selected && styles.chipOff]}
     >
       {icon ? <Icon name={icon} size={14} color={selected ? colors.primaryInk : colors.brand} /> : null}
       <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
@@ -263,6 +264,7 @@ const styles = StyleSheet.create({
   knobOn: { alignSelf: 'flex-end' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radius.chip, borderWidth: 1, borderColor: colors.field, backgroundColor: colors.bgRaised, paddingHorizontal: 13, paddingVertical: 8 },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipOff: { opacity: 0.45 },
   chipText: { ...text(13, '700', colors.muted) },
   chipTextOn: { color: colors.primaryInk },
   card: { backgroundColor: colors.bgRaised, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 10, ...lift },

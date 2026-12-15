@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { areasFor, findArea } from '../../src/domain/areas';
 import { REPORT_REASONS } from '../../src/domain/chat';
-import { DISTANCE_CHOICES, PARTNER_NOTE_MAX, partnerSettingsProblem } from '../../src/domain/partners';
+import { areaLockedMessage, DISTANCE_CHOICES, PARTNER_NOTE_MAX, partnerSettingsProblem } from '../../src/domain/partners';
 import { CITY_LABEL, SPORT_LABEL } from '../../src/domain/sports';
-import { CITIES, SPORTS, type PartnerCard, type PartnerFilter, type PartnerSettingsInput, type Sport } from '../../src/domain/types';
+import { CITIES, SPORTS, type PartnerCard, type PartnerFilter, type PartnerSettings, type PartnerSettingsInput, type Sport } from '../../src/domain/types';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Avatar, Button, EmptyState, Icon, QueryStatus, Screen } from '../../src/ui/components';
@@ -47,7 +47,7 @@ export default function FindPartners() {
   // Start the form from what is saved, and again whenever it changes underneath.
   useEffect(() => {
     if (settings.data && !editing) {
-      const { updatedAt: _ignored, ...rest } = settings.data;
+      const { updatedAt: _ignored, areaLockedUntil: _locked, ...rest } = settings.data;
       setDraft(rest);
     }
   }, [settings.data, editing]);
@@ -224,6 +224,7 @@ export default function FindPartners() {
               setFormError(null);
             }}
             privateProfile={me.visibility === 'private'}
+            saved={settings.data}
             error={formError}
             saving={saving}
             editing={looking}
@@ -366,6 +367,7 @@ function SetupCard({
   draft,
   setDraft,
   privateProfile,
+  saved,
   error,
   saving,
   editing,
@@ -375,12 +377,15 @@ function SetupCard({
   draft: PartnerSettingsInput;
   setDraft: (next: PartnerSettingsInput) => void;
   privateProfile: boolean;
+  saved: PartnerSettings | null | undefined;
   error: string | null;
   saving: boolean;
   editing: boolean;
   onCancel: () => void;
   onSave: () => void;
 }) {
+  // Picking a new area is limited to twice a week, so nobody can move around to work out where others are.
+  const lockedUntil = saved?.areaLockedUntil && saved.area ? new Date(saved.areaLockedUntil) : null;
   const toggleSport = (sport: Sport) =>
     setDraft({ ...draft, sports: draft.sports.includes(sport) ? draft.sports.filter((item) => item !== sport) : [...draft.sports, sport] });
   return (
@@ -395,16 +400,29 @@ function SetupCard({
       <Text style={styles.label}>City</Text>
       <View style={styles.wrap}>
         {CITIES.map((city) => (
-          <Chip key={city} label={CITY_LABEL[city]} selected={draft.city === city} onPress={() => setDraft({ ...draft, city, area: draft.city === city ? draft.area : null })} />
+          <Chip
+            key={city}
+            label={CITY_LABEL[city]}
+            selected={draft.city === city}
+            disabled={Boolean(lockedUntil) && city !== saved?.city}
+            onPress={() => setDraft({ ...draft, city, area: draft.city === city ? draft.area : null })}
+          />
         ))}
       </View>
 
       <Text style={styles.label}>Your area</Text>
       <View style={styles.wrap}>
         {areasFor(draft.city).map((area) => (
-          <Chip key={area.code} label={area.label} selected={draft.area === area.code} onPress={() => setDraft({ ...draft, area: area.code })} />
+          <Chip
+            key={area.code}
+            label={area.label}
+            selected={draft.area === area.code}
+            disabled={Boolean(lockedUntil) && area.code !== saved?.area}
+            onPress={() => setDraft({ ...draft, area: area.code })}
+          />
         ))}
       </View>
+      {lockedUntil ? <Text style={styles.areaLock}>{areaLockedMessage(lockedUntil)}</Text> : null}
 
       <Text style={styles.label}>Sports</Text>
       <View style={styles.wrap}>
@@ -524,6 +542,7 @@ const styles = StyleSheet.create({
   privacy: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.bg, borderRadius: 14, padding: 12 },
   privacyText: { ...text(13, '500', colors.text), lineHeight: 19, flex: 1 },
   warn: { ...text(13, '600', colors.warn), lineHeight: 19 },
+  areaLock: { ...text(13, '600', colors.muted), lineHeight: 19 },
   error: { ...text(14, '600', colors.danger) },
   section: { gap: 12 },
   sectionTitle: { ...heading(24) },

@@ -158,6 +158,12 @@ export interface DemoPartnerSettings {
   updatedAt: string;
 }
 
+export interface DemoAreaChange {
+  userId: string;
+  area: string;
+  changedAt: string;
+}
+
 export interface DemoDb {
   version: 7;
   nonce: number;
@@ -197,6 +203,8 @@ export interface DemoDb {
   chatReads: DemoChatRead[];
   partnerSettings: DemoPartnerSettings[];
   partnerInvites: InviteRow[];
+  /** Every new area pick, kept even when settings are removed, so the weekly limit holds. */
+  partnerAreaLog: DemoAreaChange[];
 }
 
 function person(input: {
@@ -1267,7 +1275,7 @@ export function seedChats(now: Date): Pick<DemoDb, 'chatThreads' | 'chatMessages
  * Maya and Paolo already matched (their direct chat is in seedChats), and so did Amina and Bea.
  * Amina keeps a private profile and Kenji is not looking, so neither shows up for anyone.
  */
-export function seedPartners(now: Date): Pick<DemoDb, 'partnerSettings' | 'partnerInvites'> {
+export function seedPartners(now: Date): Pick<DemoDb, 'partnerSettings' | 'partnerInvites' | 'partnerAreaLog'> {
   const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
   const day = 24 * 60;
   const row = (userId: string, city: City, area: string, sports: Sport[], note: string, looking = true): DemoPartnerSettings => ({
@@ -1301,7 +1309,7 @@ export function seedPartners(now: Date): Pick<DemoDb, 'partnerSettings' | 'partn
     { fromId: 'demo-paolo', toId: 'demo-joy', status: 'pending', createdAt: ago(day), respondedAt: null },
     { fromId: 'demo-omar', toId: 'demo-maya', status: 'pending', createdAt: ago(3 * 60), respondedAt: null },
   ];
-  return { partnerSettings, partnerInvites };
+  return { partnerSettings, partnerInvites, partnerAreaLog: [] };
 }
 
 function seedBookings(now: Date): DemoDb['venueBookings'] {

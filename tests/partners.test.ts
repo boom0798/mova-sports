@@ -5,6 +5,9 @@ import { createDemoApi, type DemoStorage } from '../src/data/demoStore';
 import { AREAS, areasFor, findArea, isAreaInCity } from '../src/domain/areas';
 import {
   areaDistanceKm,
+  areaLockedMessage,
+  areaLockedUntil,
+  isAreaChange,
   bandsFor,
   cancelProblem,
   cleanPartnerSettings,
@@ -230,6 +233,30 @@ describe('invite state machine', () => {
   });
 });
 
+describe('area change limit', () => {
+  const now = new Date('2026-12-15T12:00:00Z');
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+
+  it('counts only a move to a different area as a new pick', () => {
+    expect(isAreaChange(null, 'tagum-magugpo')).toBe(true);
+    expect(isAreaChange('tagum-magugpo', 'tagum-apokon')).toBe(true);
+    expect(isAreaChange('tagum-magugpo', 'tagum-magugpo')).toBe(false);
+    expect(isAreaChange('tagum-magugpo', null)).toBe(false);
+  });
+
+  it('allows two picks in any 7 days', () => {
+    expect(areaLockedUntil([], now)).toBeNull();
+    expect(areaLockedUntil([{ changedAt: daysAgo(1) }], now)).toBeNull();
+    const locked = areaLockedUntil([{ changedAt: daysAgo(3) }, { changedAt: daysAgo(1) }], now);
+    expect(locked?.toISOString()).toBe(new Date(Date.parse(daysAgo(3)) + 7 * 86_400_000).toISOString());
+    expect(areaLockedUntil([{ changedAt: daysAgo(8) }, { changedAt: daysAgo(1) }], now)).toBeNull();
+  });
+
+  it('says when the next change is allowed', () => {
+    expect(areaLockedMessage(new Date('2026-12-21T04:00:00Z'))).toBe('You can pick a new area twice a week. You can change it again on Mon, Dec 21.');
+  });
+});
+
 describe('partner matching in the demo', () => {
   async function as(userId: string, storage = memory()) {
     const api = createDemoApi(storage);
@@ -301,6 +328,21 @@ describe('partner matching in the demo', () => {
     expect(await joy.listPartners(ALL)).toEqual([]);
     const paolo = await as('demo-paolo', storage);
     expect((await paolo.listPartners(ALL)).map((card) => card.id)).not.toContain('demo-joy');
+  });
+
+  it('limits new area picks to twice a week, even after clearing the area', async () => {
+    const paolo = await as('demo-paolo');
+    const start = await paolo.getPartnerSettings();
+    expect(start.areaLockedUntil).toBeNull();
+    const { updatedAt: _u, areaLockedUntil: _l, ...base } = start;
+    await paolo.savePartnerSettings({ ...base, area: 'tagum-apokon' });
+    const second = await paolo.savePartnerSettings({ ...base, area: 'tagum-mankilam' });
+    expect(second.areaLockedUntil).not.toBeNull();
+    await expect(paolo.savePartnerSettings({ ...base, area: 'tagum-visayan-village' })).rejects.toThrow('twice a week');
+    await paolo.savePartnerSettings({ ...base, area: 'tagum-mankilam', note: 'Still here' });
+    await paolo.savePartnerSettings({ ...base, looking: false, area: null });
+    await expect(paolo.savePartnerSettings({ ...base, area: 'tagum-magugpo' })).rejects.toThrow('twice a week');
+    expect((await paolo.savePartnerSettings({ ...base, area: 'tagum-mankilam' })).area).toBe('tagum-mankilam');
   });
 
   it('checks settings before saving', async () => {
