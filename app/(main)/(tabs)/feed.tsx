@@ -5,7 +5,7 @@ import type { ReactionKind } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
-import { Avatar, Screen } from '../../../src/ui/components';
+import { Avatar, EmptyState, QueryStatus, Screen } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { colors, text } from '../../../src/ui/theme';
 
@@ -21,13 +21,23 @@ export default function Feed() {
   const posts = useQuery(() => api.listPosts({ city: 'all', sport: 'all', followingOnly: false }), [epoch, user?.id]);
   const activity = (posts.data ?? []).filter((post) => post.kind === 'activity');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const failed = (what: string) => () => setNotice(`Your ${what} didn't go through. Try again.`);
 
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Feed</Text>
         <Text style={styles.lead}>Runs and hikes people logged. A pin shows only when they typed a place. MOVA does not draw a route from GPS.</Text>
-        {activity.length === 0 ? <Text style={styles.lead}>No activity posts yet. Log one with the + button and choose Activity.</Text> : null}
+        <QueryStatus queries={[posts]} label="Loading activity" />
+        {notice ? (
+          <Text accessibilityRole="alert" style={styles.notice} onPress={() => setNotice(null)}>
+            {notice}
+          </Text>
+        ) : null}
+        {posts.data && !posts.error && activity.length === 0 ? (
+          <EmptyState title="No activity posts yet" body="Log one with the + button and choose Activity." />
+        ) : null}
         {activity.map((post) => (
           <View key={post.id} style={styles.card}>
             <View style={styles.row}>
@@ -66,7 +76,7 @@ export default function Feed() {
                     accessibilityRole="button"
                     accessibilityLabel={`${reaction.label} ${post.reactions[reaction.kind]}`}
                     style={[styles.react, on && styles.reactOn]}
-                    onPress={() => requireAuth(() => void api.react(post.id, reaction.kind).then(() => posts.reload()))}
+                    onPress={() => requireAuth(() => void api.react(post.id, reaction.kind).then(() => posts.reload(), failed('reaction')))}
                   >
                     {reaction.label} {post.reactions[reaction.kind]}
                   </Text>
@@ -87,7 +97,7 @@ export default function Feed() {
                   void api.comment(post.id, body).then(() => {
                     setDrafts((current) => ({ ...current, [post.id]: '' }));
                     posts.reload();
-                  });
+                  }, failed('comment'));
                 });
               }}
             />
@@ -120,5 +130,6 @@ const styles = StyleSheet.create({
   reactions: { flexDirection: 'row', gap: 8 },
   react: { ...text(13, '700', colors.muted), borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   reactOn: { backgroundColor: colors.lime, color: colors.limeInk, borderColor: colors.lime },
+  notice: { ...text(14, '600', colors.text), backgroundColor: colors.warnBg, borderRadius: 12, padding: 12 },
   comment: { ...text(14), borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colors.bg },
 });

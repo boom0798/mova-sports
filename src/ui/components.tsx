@@ -14,6 +14,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { queryError, queryView } from '../domain/queryView';
 import { CITY_LABEL, REGION_LABEL, SPORT_LABEL } from '../domain/sports';
 import { resolveImage } from './images';
 import { CITIES, SPORTS, type City, type Sport } from '../domain/types';
@@ -141,6 +142,22 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
       ) : null}
     </View>
   );
+}
+
+/** Shows a spinner while the first load runs and an error with Try again if any query failed. */
+export function QueryStatus({
+  queries,
+  label,
+}: {
+  queries: { data: unknown; error: string | null; loading: boolean; reload: () => void }[];
+  label: string;
+}) {
+  const view = queryView(...queries);
+  if (view === 'error') {
+    return <ErrorState message={queryError(...queries) ?? 'Something went wrong.'} onRetry={() => queries.filter((query) => query.error).forEach((query) => query.reload())} />;
+  }
+  if (view === 'loading') return <LoadingState label={label} />;
+  return null;
 }
 
 export function EmptyState({ title, body }: { title: string; body: string }) {

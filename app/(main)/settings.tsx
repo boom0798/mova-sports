@@ -5,7 +5,7 @@ import { SPORTS, type City, type Sport, type Visibility } from '../../src/domain
 import { SPORT_LABEL } from '../../src/domain/sports';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
-import { Button, CitySwitch, Field, Screen, SportChips } from '../../src/ui/components';
+import { Button, CitySwitch, Field, QueryStatus, Screen, SportChips } from '../../src/ui/components';
 import { colors, text } from '../../src/ui/theme';
 
 export default function Settings() {
@@ -84,6 +84,7 @@ export default function Settings() {
           }}
         />
         <Text style={styles.heading}>Blocked</Text>
+        <QueryStatus queries={[blocks]} label="Loading blocked people" />
         {blocks.data && blocks.data.length === 0 ? <Text style={styles.meta}>You have not blocked anyone.</Text> : null}
         {blocks.data?.map((person) => (
           <Button key={person.id} label={`Unblock ${person.displayName}`} tone="ghost" onPress={() => void api.unblock(person.id).then(() => blocks.reload())} />
