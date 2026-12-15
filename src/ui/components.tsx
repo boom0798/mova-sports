@@ -359,10 +359,11 @@ export function Avatar({ name, color, size = 40, imageUrl }: { name: string; col
   );
 }
 
-export function Pill({ label, tone = 'lime' }: { label: string; tone?: 'lime' | 'muted' | 'warn' }) {
+export function Pill({ label, tone = 'lime' }: { label: string; tone?: 'lime' | 'muted' | 'warn' | 'live' | 'gold' }) {
   return (
-    <View style={[styles.pill, tone === 'warn' && styles.pillWarn, tone === 'muted' && styles.pillMuted]}>
-      <Text style={[styles.pillText, tone === 'muted' && styles.pillTextMuted, tone === 'warn' && { color: colors.warn }]}>{label}</Text>
+    <View style={[styles.pill, tone === 'warn' && styles.pillWarn, tone === 'muted' && styles.pillMuted, tone === 'live' && styles.pillLive, tone === 'gold' && styles.pillGold]}>
+      {tone === 'live' ? <View style={styles.liveDot} /> : null}
+      <Text style={[styles.pillText, tone === 'muted' && styles.pillTextMuted, tone === 'warn' && { color: colors.warn }, tone === 'live' && { color: colors.coral }, tone === 'gold' && { color: colors.gold }]}>{label}</Text>
     </View>
   );
 }
@@ -485,7 +486,10 @@ const styles = StyleSheet.create({
   chipTextOn: { color: colors.primaryInk },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: sans, fontWeight: '800', color: colors.primaryInk },
-  pill: { alignSelf: 'flex-start', backgroundColor: colors.lime, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.lime, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  pillLive: { backgroundColor: colors.coralSoft },
+  pillGold: { backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.goldLine },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.coral },
   pillWarn: { backgroundColor: colors.warnBg },
   pillMuted: { backgroundColor: colors.bgSunken },
   pillText: { ...text(12, '800', colors.limeInk), letterSpacing: 0.3 },

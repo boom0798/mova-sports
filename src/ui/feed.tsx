@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   body: { ...text(15), lineHeight: 22 },
   stat: { ...text(13, '700', colors.link), marginTop: 6 },
   photo: { width: '100%', height: 210, borderRadius: 16, marginTop: 10 },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.panelLine, borderRadius: 16, padding: 14 },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.lime, borderRadius: 16, padding: 14 },
   inviteKicker: { ...kicker(colors.brand) },
   inviteWhen: { ...text(15, '700') },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 18 },

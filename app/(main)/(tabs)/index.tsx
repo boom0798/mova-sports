@@ -90,7 +90,7 @@ export default function Home() {
 
         <View style={styles.ask}>
           <View style={styles.askMark} pointerEvents="none">
-            <WaveMark width={260} color="rgba(190, 230, 57, 0.10)" />
+            <WaveMark width={260} color="rgba(190, 230, 57, 0.14)" />
           </View>
           <Text style={styles.askKicker}>Move together</Text>
           <Text style={styles.askTitle}>Looking for people to move with?</Text>
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   badgeText: { ...text(12, '800', colors.primaryInk) },
   ask: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.panelLine, borderRadius: 24, padding: 18, gap: 10, overflow: 'hidden' },
   askTitle: { ...heading(32, colors.onDark) },
-  askKicker: { ...kicker(colors.brand) },
+  askKicker: { ...kicker(colors.primary) },
   askMark: { position: 'absolute', right: -40, bottom: -6 },
   askBody: { ...text(14, '400', colors.onDarkMuted), lineHeight: 20 },
   askRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
