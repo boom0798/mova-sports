@@ -1,0 +1,7 @@
+{
+  "email": "paolo_reyes@demo.mova.app",
+  "pages": [
+    { "name": "1-profile-streak", "path": "/profile", "scroll": 950, "full": true },
+    { "name": "2-profile-badges", "scroll": 520 }
+  ]
+}
