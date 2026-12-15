@@ -1,3 +1,4 @@
+import { hourLabel } from './courts';
 import { dateParts } from './ticket';
 import { formatWhen, zonedWallTimeToUtc } from './time';
 import type { EventItem } from './types';
@@ -12,6 +13,16 @@ export const TBD_SHORT = 'Date TBD';
 export const TBD_LONG = 'Date to be decided';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Start times a host can pick, every half hour from 4:00 AM to 9:30 PM. */
+export const SESSION_TIMES = Array.from({ length: 36 }, (_, index) => {
+  const hour = 4 + Math.floor(index / 2);
+  const half = index % 2 === 1;
+  return {
+    value: `${String(hour).padStart(2, '0')}:${half ? '30' : '00'}`,
+    label: half ? hourLabel(hour).replace(':00', ':30') : hourLabel(hour),
+  };
+});
 
 interface LocalParts {
   year: number;
@@ -135,6 +146,11 @@ function targetMonday(placeholderIso: string, timeZone: string): { year: number;
   const local = localParts(placeholderIso, timeZone);
   const weekday = new Date(Date.UTC(local.year, local.month - 1, local.day)).getUTCDay();
   return shiftDate(local.year, local.month, local.day, -((weekday + 6) % 7));
+}
+
+/** The Monday (YYYY-MM-DD) of the target week of a TBD session. */
+export function targetWeekStart(placeholderIso: string, timeZone: string): string {
+  return isoDay(targetMonday(placeholderIso, timeZone));
 }
 
 /** "Week of Dec 21", from the stand-in start time of a TBD session. */

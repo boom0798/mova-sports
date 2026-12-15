@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { dateStrip, dayKey } from '../../../src/domain/meetups';
+import { collapseSeries } from '../../../src/domain/series';
 import { SPORT_LABEL } from '../../../src/domain/sports';
 import { SPORTS, type Sport } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
@@ -18,12 +19,12 @@ export default function Discover() {
   const [go, setGo] = useState('sessions');
   const events = useQuery(() => api.listEvents({ city, sport: 'all', when: 'upcoming' }), [epoch, city, user?.id]);
   const days = useMemo(() => dateStrip(new Date(), 7), []);
-  const shown = (events.data ?? []).filter((event) => {
+  const shown = collapseSeries((events.data ?? []).filter((event) => {
     if (sport !== 'all' && event.sport !== sport) return false;
     if (skill !== 'all' && event.skillLevel !== skill && event.skillLevel !== 'all') return false;
-    if (day !== 'any' && dayKey(event.startsAt, event.timezone) !== day) return false;
+    if (day !== 'any' && (event.dateTbd || dayKey(event.startsAt, event.timezone) !== day)) return false;
     return true;
-  });
+  }));
 
   return (
     <Screen>

@@ -1,7 +1,7 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { distanceKm, formatDistance, formatPrice, spotsLeft } from '../domain/meetups';
 import { SPORT_LABEL } from '../domain/sports';
-import { formatWhen } from '../domain/time';
+import { TBD_SHORT, whenLabel } from '../domain/series';
 import type { EventItem, GalleryItem, Profile } from '../domain/types';
 import { resolveImage } from './images';
 import { colors, text } from './theme';
@@ -40,7 +40,7 @@ export function MeetupCard({
   const away = formatDistance(distanceKm(from, to));
   const open = spotsLeft(event.capacity, event.goingCount);
   const when = new Date(event.startsAt);
-  const time = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: event.timezone }).format(when);
+  const time = event.dateTbd ? TBD_SHORT : new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: event.timezone }).format(when);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={event.title} onPress={onPress} style={styles.card}>
       <View>
@@ -59,7 +59,7 @@ export function MeetupCard({
         {away ? ` · ${away}` : ''}
       </Text>
       <Text style={styles.meta}>
-        {event.goingCount} going · {formatWhen(event.startsAt, event.timezone)}
+        {event.goingCount} going · {whenLabel(event)}
       </Text>
       <View style={styles.row}>
         <Text style={styles.link}>View meetup</Text>
@@ -79,8 +79,8 @@ export function DiscoverCard({ event, viewer, onJoin, onPress }: { event: EventI
   const to = event.lat != null && event.lng != null ? { lat: event.lat, lng: event.lng } : null;
   const away = formatDistance(distanceKm(from, to));
   const open = spotsLeft(event.capacity, event.goingCount);
-  const end = event.durationMinutes ? new Date(new Date(event.startsAt).getTime() + event.durationMinutes * 60000) : null;
-  const startLabel = new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: event.timezone }).format(new Date(event.startsAt));
+  const end = event.durationMinutes && !event.dateTbd ? new Date(new Date(event.startsAt).getTime() + event.durationMinutes * 60000) : null;
+  const startLabel = event.dateTbd ? whenLabel(event) : new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: event.timezone }).format(new Date(event.startsAt));
   const endLabel = end ? new Intl.DateTimeFormat('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: event.timezone }).format(end) : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={event.title} onPress={onPress} style={styles.discover}>

@@ -332,6 +332,65 @@ export function SportChips({
   );
 }
 
+/** An on/off row: a label, a short line of help, and a switch that turns lime when on. */
+export function Toggle({ label, help, value, onValue }: { label: string; help?: string; value: boolean; onValue: (value: boolean) => void }) {
+  return (
+    <PressScale
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      haptic="select"
+      onPress={() => onValue(!value)}
+      style={[styles.toggle, value && styles.toggleOn]}
+    >
+      <View style={styles.toggleCopy}>
+        <Text style={styles.toggleLabel}>{label}</Text>
+        {help ? <Text style={styles.toggleHelp}>{help}</Text> : null}
+      </View>
+      <View style={[styles.toggleTrack, value && styles.toggleTrackOn]}>
+        <View style={[styles.toggleKnob, value && styles.toggleKnobOn]} />
+      </View>
+    </PressScale>
+  );
+}
+
+/** A short row of choices, one selected, like 4 / 8 / 12 weeks. */
+export function ChoiceChips<T extends string | number>({
+  label,
+  value,
+  options,
+  onValue,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onValue: (value: T) => void;
+}) {
+  return (
+    <View style={styles.choiceWrap}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <PressScale
+              key={String(option.value)}
+              accessibilityRole="radio"
+              accessibilityLabel={option.label}
+              accessibilityState={{ selected, checked: selected }}
+              haptic="select"
+              onPress={() => onValue(option.value)}
+              style={[styles.chip, selected && styles.chipOn]}
+            >
+              <Text style={[styles.chipText, selected && styles.chipTextOn]}>{option.label}</Text>
+            </PressScale>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function Avatar({ name, color, size = 40, imageUrl }: { name: string; color: string; size?: number; imageUrl?: string | null }) {
   const initials = name
     .split(' ')
@@ -480,6 +539,16 @@ const styles = StyleSheet.create({
   switchText: { ...text(14, '700', colors.muted) },
   switchTextOn: { color: colors.primaryInk },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
+  choiceWrap: { gap: 4 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: radius.field, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 12 },
+  toggleOn: { borderColor: colors.panelLine, backgroundColor: colors.panel },
+  toggleCopy: { flex: 1, gap: 2 },
+  toggleLabel: { ...text(15, '700') },
+  toggleHelp: { ...text(13, '400', colors.muted), lineHeight: 18 },
+  toggleTrack: { width: 46, height: 28, borderRadius: 14, backgroundColor: colors.bgSunken, borderWidth: 1, borderColor: colors.field, padding: 3, justifyContent: 'center' },
+  toggleTrackOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  toggleKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.muted },
+  toggleKnobOn: { backgroundColor: colors.primaryInk, alignSelf: 'flex-end' },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.field, paddingHorizontal: 12, paddingVertical: 8 },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...text(13, '700', colors.muted) },

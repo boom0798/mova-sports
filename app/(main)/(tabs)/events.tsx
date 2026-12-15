@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { collapseSeries } from '../../../src/domain/series';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { TicketCard } from '../../../src/ui/ticket';
@@ -29,7 +30,7 @@ export default function Events() {
           <EmptyState title="Nothing on the calendar" body="Host a session with a place, a time, and a headcount." />
         ) : null}
         <View style={styles.list}>
-          {events.data?.map((event) => (
+          {collapseSeries(events.data ?? []).map((event) => (
             <TicketCard key={event.id} event={event} onPress={() => router.push(`/(main)/event/${event.id}`)} />
           ))}
         </View>

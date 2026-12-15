@@ -2,7 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { priceLabel } from '../domain/pricing';
 import { SPORT_LABEL } from '../domain/sports';
-import { dateParts, isLive, seatStatus } from '../domain/ticket';
+import { targetWeekLabel, ticketDate } from '../domain/series';
+import { isLive, seatStatus } from '../domain/ticket';
 import type { EventItem } from '../domain/types';
 import { Icon } from './components';
 import { RemoteImage } from './meetups';
@@ -11,7 +12,9 @@ import { colors, heading, kicker, lift, text } from './theme';
 
 /** An event as a ticket: photo on top, a lime date stub, and how full it is. */
 export function TicketCard({ event, onPress, compact = false }: { event: EventItem; onPress: () => void; compact?: boolean }) {
-  const when = dateParts(event.startsAt, event.timezone);
+  const when = ticketDate(event);
+  const timeLine = event.dateTbd ? `${targetWeekLabel(event.startsAt, event.timezone)} · date TBD` : when.time;
+  const whenSpoken = event.dateTbd ? `date to be decided, ${targetWeekLabel(event.startsAt, event.timezone).toLowerCase()}` : `${when.weekday} ${when.day} ${when.month} at ${when.time}`;
   const seats = seatStatus(event);
   const price = priceLabel(event.pricePhp, event.pricingType);
   const live = isLive(event);
@@ -20,7 +23,7 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
   return (
     <PressScale
       accessibilityRole="button"
-      accessibilityLabel={`${live ? 'Live now, ' : ''}${event.title}, ${when.weekday} ${when.day} ${when.month} at ${when.time}, ${event.locationName}, ${price}, ${seats.label}`}
+      accessibilityLabel={`${live ? 'Live now, ' : ''}${event.seriesId ? 'Weekly, ' : ''}${event.title}, ${whenSpoken}, ${event.locationName}, ${price}, ${seats.label}`}
       onPress={onPress}
       style={[styles.card, compact && styles.compact]}
     >
@@ -38,6 +41,12 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
             <View style={styles.glass}>
               <Text style={styles.glassText}>{SPORT_LABEL[event.sport]}</Text>
             </View>
+            {event.seriesId ? (
+              <View style={styles.glass}>
+                <Icon name="repeat" size={13} color={colors.limeInk} />
+                <Text style={[styles.glassText, styles.weeklyText]}>Weekly</Text>
+              </View>
+            ) : null}
           </View>
           <View style={[styles.glass, price === 'Free' ? styles.free : null]}>
             <Text style={[styles.glassText, price === 'Free' ? styles.freeText : null]}>{price}</Text>
@@ -50,7 +59,7 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
       <View style={styles.stubRow}>
         <View style={styles.date}>
           <Text style={styles.dateWeek}>{when.weekday}</Text>
-          <Text style={styles.dateDay}>{when.day}</Text>
+          <Text style={[styles.dateDay, event.dateTbd && styles.dateTbd]}>{when.day}</Text>
           <Text style={styles.dateMonth}>{when.month}</Text>
         </View>
         <View style={styles.perforation}>
@@ -60,8 +69,10 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
         </View>
         <View style={styles.details}>
           <View style={styles.line}>
-            <Icon name="time-outline" size={15} color={colors.muted} />
-            <Text style={styles.meta}>{when.time}</Text>
+            <Icon name={event.dateTbd ? 'help-circle-outline' : 'time-outline'} size={15} color={colors.muted} />
+            <Text style={styles.meta} numberOfLines={1}>
+              {timeLine}
+            </Text>
           </View>
           <View style={styles.line}>
             <Icon name="location-outline" size={15} color={colors.muted} />
@@ -102,6 +113,8 @@ const styles = StyleSheet.create({
   dateWeek: { ...kicker(colors.limeInk) },
   dateDay: { ...heading(34, colors.brand) },
   dateMonth: { ...kicker(colors.limeInk) },
+  dateTbd: { ...heading(30, colors.brand) },
+  weeklyText: { color: colors.limeInk },
   perforation: { width: 14, alignItems: 'center', justifyContent: 'space-between' },
   notch: { width: 14, height: 7, backgroundColor: colors.bg },
   notchTop: { borderBottomLeftRadius: 7, borderBottomRightRadius: 7 },

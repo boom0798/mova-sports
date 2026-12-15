@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { collapseSeries } from '../../../src/domain/series';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
 import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
@@ -17,7 +18,7 @@ export default function CommunityScreen() {
   const members = useQuery(() => api.listMembers(id), [id, epoch]);
   const events = useQuery(() => api.listEvents({ city: 'all', sport: 'all', when: 'upcoming' }), [epoch]);
   const item = community.data;
-  const upcoming = (events.data ?? []).filter((event) => event.communityId === id);
+  const upcoming = collapseSeries((events.data ?? []).filter((event) => event.communityId === id));
 
   return (
     <Screen>
@@ -57,7 +58,7 @@ export default function CommunityScreen() {
             <Text style={styles.heading}>Upcoming</Text>
             {upcoming.length === 0 ? <Text style={styles.meta}>No upcoming sessions in this club.</Text> : null}
             {upcoming.map((event) => (
-              <Button key={event.id} label={event.title} tone="ghost" onPress={() => router.push(`/(main)/event/${event.id}`)} />
+              <Button key={event.id} label={`${event.title}${event.seriesId ? ' · Weekly' : ''}${event.dateTbd ? ' · Date TBD' : ''}`} tone="ghost" onPress={() => router.push(`/(main)/event/${event.id}`)} />
             ))}
             <Text style={styles.heading}>Members</Text>
             {members.data?.map((member) => (

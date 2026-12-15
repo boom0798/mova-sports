@@ -1,15 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
-import { hourLabel, nextDays } from '../../src/domain/courts';
+import { nextDays } from '../../src/domain/courts';
 import { PRICING_OPTIONS, type PricingType } from '../../src/domain/pricing';
+import { REPEAT_CHOICES, SESSION_TIMES, tbdPlaceholder, upcomingWeeks } from '../../src/domain/series';
 import { SPORT_LABEL } from '../../src/domain/sports';
 import { TIMEZONES, parseWallInput } from '../../src/domain/time';
 import { SPORTS, type City, type Sport } from '../../src/domain/types';
 import { useApp } from '../../src/state/AppContext';
 import { useAuthGate } from '../../src/state/AuthGate';
 import { useQuery } from '../../src/state/useQuery';
-import { Button, CitySwitch, Field, Screen, Select } from '../../src/ui/components';
+import { Button, ChoiceChips, CitySwitch, Field, Screen, Select, Toggle } from '../../src/ui/components';
 import { PhotoField } from '../../src/ui/photo';
 import { colors, text } from '../../src/ui/theme';
 
@@ -21,15 +22,6 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: 'post', label: 'Share a post' },
   { value: 'activity', label: 'Log an activity' },
 ];
-
-const TIMES = Array.from({ length: 36 }, (_, index) => {
-  const hour = 4 + Math.floor(index / 2);
-  const half = index % 2 === 1;
-  return {
-    value: `${String(hour).padStart(2, '0')}:${half ? '30' : '00'}`,
-    label: half ? hourLabel(hour).replace(':00', ':30') : hourLabel(hour),
-  };
-});
 
 const HELP: Record<Kind, string> = {
   invite: 'Ask for company. Say what you are doing, when, and where to meet. People nearby can join with one tap, and you are told who is coming.',
@@ -58,6 +50,11 @@ export default function Create() {
   const [title, setTitle] = useState('');
   const [day, setDay] = useState(days[1]?.value ?? days[0]?.value ?? '');
   const [time, setTime] = useState('06:00');
+  const weeksAhead = useMemo(() => upcomingWeeks(new Date(), 8), []);
+  const [repeat, setRepeat] = useState(false);
+  const [repeatWeeks, setRepeatWeeks] = useState<number>(8);
+  const [tbd, setTbd] = useState(false);
+  const [targetWeek, setTargetWeek] = useState(weeksAhead[1]?.value ?? weeksAhead[0]?.value ?? '');
   const [zone, setZone] = useState<(typeof TIMEZONES)[number]>('Asia/Manila');
   const [place, setPlace] = useState('');
   const [address, setAddress] = useState('');
@@ -88,7 +85,8 @@ export default function Create() {
     setError(null);
     let run: Promise<string>;
     try {
-      const when = parseWallInput(`${day} ${time}`, kind === 'event' ? zone : 'Asia/Manila').toISOString();
+      const undecided = kind === 'event' && tbd;
+      const when = undecided ? tbdPlaceholder(targetWeek, zone) : parseWallInput(`${day} ${time}`, kind === 'event' ? zone : 'Asia/Manila').toISOString();
       run =
         kind === 'event'
           ? api
@@ -110,6 +108,8 @@ export default function Create() {
                 pricePhp: pricingType !== 'free' && price.trim() ? Number(price) : null,
                 pricingType,
                 durationMinutes: minutes.trim() ? Number(minutes) : null,
+                repeatWeeks: repeat && !tbd ? repeatWeeks : null,
+                dateTbd: tbd,
               })
               .then((event) => `/(main)/event/${event.id}`)
           : api
@@ -169,10 +169,46 @@ export default function Create() {
           multiline
           style={styles.area}
         />
+        {kind === 'event' ? (
+          <>
+            <Toggle
+              label="Date to be decided"
+              help="Not sure of the day yet? People can join to show interest, and you set the date later."
+              value={tbd}
+              onValue={(next) => {
+                setTbd(next);
+                if (next) setRepeat(false);
+              }}
+            />
+            <Toggle
+              label="Repeats every week"
+              help="Set it up once. Each week gets its own spots, waitlist and check-in."
+              value={repeat}
+              onValue={(next) => {
+                setRepeat(next);
+                if (next) setTbd(false);
+              }}
+            />
+            {repeat ? (
+              <ChoiceChips
+                label="How many weeks"
+                value={repeatWeeks}
+                options={REPEAT_CHOICES.map((weeks) => ({ value: weeks, label: `${weeks} weeks` }))}
+                onValue={setRepeatWeeks}
+              />
+            ) : null}
+          </>
+        ) : null}
         {timed ? (
           <>
-            <Select label="Day" value={day} options={days} onValue={setDay} />
-            <Select label="Time" value={time} options={TIMES} onValue={setTime} />
+            {kind === 'event' && tbd ? (
+              <Select label="Week you are aiming for" value={targetWeek} options={weeksAhead} onValue={setTargetWeek} />
+            ) : (
+              <>
+                <Select label={kind === 'event' && repeat ? 'First day' : 'Day'} value={day} options={days} onValue={setDay} />
+                <Select label="Time" value={time} options={SESSION_TIMES} onValue={setTime} />
+              </>
+            )}
             <Field label={kind === 'invite' ? 'Where to meet' : 'Place'} value={place} onChangeText={setPlace} placeholder="Tagum City Plaza, flagpole side" />
           </>
         ) : null}
@@ -210,7 +246,7 @@ export default function Create() {
           </Text>
         ) : null}
         <Button
-          label={busy ? 'Saving…' : kind === 'event' ? 'Create event' : kind === 'activity' ? 'Log activity' : kind === 'invite' ? 'Post invite' : 'Post'}
+          label={busy ? 'Saving…' : kind === 'event' ? (repeat && !tbd ? `Create ${repeatWeeks} weekly sessions` : 'Create event') : kind === 'activity' ? 'Log activity' : kind === 'invite' ? 'Post invite' : 'Post'}
           disabled={busy}
           onPress={submit}
         />

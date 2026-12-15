@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { cityFeed } from '../../../src/domain/feed';
+import { collapseSeries } from '../../../src/domain/series';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
 import { SPORTS, type Sport } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
@@ -31,7 +32,7 @@ export default function Home() {
   const unread = (notes.data ?? []).filter((item) => !item.readAt).length;
 
   const upcoming = useMemo(
-    () => (events.data ?? []).filter((event) => sport === 'all' || event.sport === sport).slice(0, 8),
+    () => collapseSeries((events.data ?? []).filter((event) => sport === 'all' || event.sport === sport)).slice(0, 8),
     [events.data, sport],
   );
   const feed = useMemo(() => cityFeed(posts.data ?? [], city, seed), [posts.data, city, seed]);
