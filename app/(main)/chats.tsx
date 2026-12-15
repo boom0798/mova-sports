@@ -5,14 +5,14 @@ import { CHAT_FILTERS, filterChats, previewLine, relativeTime, type ChatFilter }
 import type { ChatSummary } from '../../src/domain/types';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
-import { EmptyState, QueryStatus, Screen } from '../../src/ui/components';
+import { EmptyState, Icon, QueryStatus, Screen } from '../../src/ui/components';
 import { ChatMark } from '../../src/ui/chat';
 import { FadeIn, PressScale } from '../../src/ui/motion';
 import { colors, kicker, radius, text } from '../../src/ui/theme';
 
 const EMPTY: Record<ChatFilter, { title: string; body: string }> = {
   all: { title: 'No chats yet', body: 'Join a session or a group and its chat shows up here.' },
-  direct: { title: 'No direct chats yet', body: 'When you match with a sports partner, your chat opens here.' },
+  direct: { title: 'No direct chats yet', body: 'When you match with a sports partner in Find partners, your chat opens here.' },
   event: { title: 'No session chats', body: 'RSVP to a session, or host one, to chat with the people going.' },
   group: { title: 'No group chats', body: 'Join a group to chat with its members.' },
 };
@@ -86,6 +86,25 @@ export default function Chats() {
             );
           })}
         </View>
+
+        {chats.data && (filter === 'all' || filter === 'direct') && !chats.data.some((chat) => chat.kind === 'direct') ? (
+          <PressScale
+            accessibilityRole="link"
+            accessibilityLabel="Find partners. Match with a player nearby and your chat opens here."
+            onPress={() => router.push('/(main)/partners')}
+            style={styles.partner}
+            scaleTo={0.985}
+          >
+            <View style={styles.partnerIcon}>
+              <Icon name="radio-outline" size={20} color={colors.limeInk} />
+            </View>
+            <View style={styles.middle}>
+              <Text style={styles.partnerTitle}>No partner chats yet</Text>
+              <Text style={styles.preview}>Find a player nearby. When you both say yes, your chat opens here.</Text>
+            </View>
+            <Icon name="chevron-forward" size={18} color={colors.brand} />
+          </PressScale>
+        ) : null}
 
         <QueryStatus queries={[chats]} label="Loading chats" />
         {notice ? <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text> : null}
@@ -172,4 +191,7 @@ const styles = StyleSheet.create({
   badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   badgeText: { ...text(12, '800', colors.primaryInk) },
   kind: { ...kicker(colors.muted), letterSpacing: 0.8 },
+  partner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 12 },
+  partnerIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
+  partnerTitle: { ...text(15, '800') },
 });

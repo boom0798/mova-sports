@@ -36,6 +36,7 @@ describe('screens with data', () => {
     'app/(main)/(tabs)/feed.tsx',
     'app/(main)/(tabs)/discover.tsx',
     'app/(main)/(tabs)/profile.tsx',
+    'app/(main)/partners.tsx',
   ];
 
   it.each(screens)('%s shows loading and error states', (file) => {

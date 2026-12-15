@@ -145,6 +145,7 @@ export default function Profile() {
           <Button label="Edit profile" tone="ghost" onPress={() => router.push('/(main)/settings')} />
           <Button label="Change photo" tone="ghost" onPress={() => router.push('/(main)/media?kind=avatar')} />
           <Button label="My bookings" tone="ghost" onPress={() => router.push('/(main)/(tabs)/courts')} />
+          <Button label="Find partners" icon="radio-outline" tone="soft" onPress={() => router.push('/(main)/partners')} />
         </View>
         {user.accountType === 'court_owner' ? (
           <View style={styles.owner}>

@@ -14,7 +14,7 @@ import { FeedCard } from '../../../src/ui/feed';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { TicketCard } from '../../../src/ui/ticket';
 import { WaveMark } from '../../../src/ui/brand';
-import { colors, heading, kicker, text } from '../../../src/ui/theme';
+import { colors, heading, kicker, lift, text } from '../../../src/ui/theme';
 
 const SPORT_OPTIONS = [{ value: 'all', label: 'All sports' }, ...SPORTS.map((item) => ({ value: item, label: SPORT_LABEL[item] }))];
 
@@ -124,6 +124,22 @@ export default function Home() {
           </View>
         </View>
 
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Find a partner. See players nearby who want a game."
+          onPress={() => requireAuth(() => router.push('/(main)/partners'))}
+          style={styles.partner}
+        >
+          <View style={styles.partnerIcon}>
+            <Ionicons name="radio-outline" size={22} color={colors.limeInk} />
+          </View>
+          <View style={styles.grow}>
+            <Text style={styles.partnerTitle}>Find a partner</Text>
+            <Text style={styles.meta}>Players nearby who want a game. They see a rough distance, never where you are.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.brand} />
+        </Pressable>
+
         <View style={styles.panel}>
           <View style={styles.sectionHead}>
             <Text style={styles.section}>Upcoming in {CITY_LABEL[city]}</Text>
@@ -230,6 +246,9 @@ const styles = StyleSheet.create({
   askBody: { ...text(14, '400', colors.onDarkMuted), lineHeight: 20 },
   askRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   grow: { flex: 1 },
+  partner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, ...lift },
+  partnerIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
+  partnerTitle: { ...text(16, '800') },
   panel: { gap: 12 },
   block: { gap: 10 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
