@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   chipSport: { ...text(13, '800') },
   chipLevel: { ...text(13, '600', colors.muted) },
   fit: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: colors.bgRaised, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 14 },
-  fitMatch: { backgroundColor: colors.panel, borderColor: colors.panelLine },
+  fitMatch: { backgroundColor: colors.lime, borderColor: colors.lime },
   fitBody: { flex: 1, gap: 3 },
   fitText: { ...text(14, '600'), lineHeight: 20 },
 });
