@@ -8,7 +8,7 @@ import { SPORT_GLYPH } from './chat';
 import { Avatar, Icon } from './components';
 import { FadeIn, PressScale } from './motion';
 import { SkillChips } from './skill';
-import { colors, lift, radius, text } from './theme';
+import { colors, lift, radius, sans, text } from './theme';
 
 /** A small on/off switch drawn to match the light theme: lime when on. */
 export function Toggle({ value, onChange, label, disabled }: { value: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
@@ -204,7 +204,7 @@ export function PartnerRadar({
           <Line x1={center} y1={center - outer} x2={center} y2={center + outer} stroke={colors.line} strokeWidth={1} strokeDasharray="3 5" />
           <Line x1={center - outer} y1={center} x2={center + outer} y2={center} stroke={colors.line} strokeWidth={1} strokeDasharray="3 5" />
           {rings.map((km, index) => (
-            <SvgText key={`label-${km}`} x={center + 6} y={center - ringRadius(index) + 15} fill={colors.muted} fontSize={12} fontWeight="700">
+            <SvgText key={`label-${km}`} x={center + 6} y={center - ringRadius(index) + 15} fill={colors.muted} fontSize={12} fontWeight="700" fontFamily={sans}>
               {`${km} km`}
             </SvgText>
           ))}
@@ -216,7 +216,8 @@ export function PartnerRadar({
           const band = Math.min(card.band, rings.length - 1);
           const inner = band === 0 ? hole : ringRadius(band - 1);
           const r = inner + radarOffset(me.id, card.id) * (ringRadius(band) - inner);
-          const radians = (card.angle * Math.PI) / 180;
+          // Keep a narrow slice straight up free, so the ring labels are never under an avatar.
+          const radians = (radarDisplayAngle(card.angle) * Math.PI) / 180;
           const x = center + r * Math.cos(radians) - DOT / 2;
           const y = center + r * Math.sin(radians) - DOT / 2;
           const selected = selectedId === card.id;
@@ -298,3 +299,8 @@ const styles = StyleSheet.create({
   legendText: { ...text(12, '700', colors.muted) },
   legendNote: { ...text(12, '500', colors.muted), textAlign: 'center', width: '100%' },
 });
+
+/** Spreads a 0 to 359 angle over everything but the 40 degrees straight up, where the ring labels sit. */
+export function radarDisplayAngle(angle: number): number {
+  return (290 + (((angle % 360) + 360) % 360) * (320 / 360)) % 360;
+}
