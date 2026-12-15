@@ -1,0 +1,7 @@
+{ "email": "paolo_reyes@demo.mova.app", "pages": [
+  { "name": "1-messages", "path": "/chats" },
+  { "name": "2-session-chat", "path": "/chat/chat-evt-5k" },
+  { "name": "3-group-chat", "path": "/chat/chat-com-tagum-run" },
+  { "name": "4-direct-chat", "path": "/chat/chat-direct-maya-paolo" },
+  { "name": "5-home-chat-button", "path": "/" }
+] }
