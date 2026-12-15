@@ -1,0 +1,32 @@
+name: Screenshots
+
+on:
+  push:
+    branches: ['shots/**']
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform web
+      - run: npm install --no-save playwright@1.49.1 serve@14.2.4
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npx serve -s dist -l 4173 > /tmp/serve.log 2>&1 &
+          sleep 4
+          node .github/shots/shots.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots/
+          retention-days: 3
