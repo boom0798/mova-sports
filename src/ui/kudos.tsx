@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   name: { ...text(15, '800') },
   meta: { ...text(13, '500', colors.muted) },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.bg },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.bgRaised },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...text(13, '700') },
   chipTextOn: { color: colors.primaryInk, fontWeight: '800' },

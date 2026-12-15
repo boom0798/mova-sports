@@ -220,7 +220,7 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  kudosPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: 20, borderWidth: 1, borderColor: colors.panelLine, padding: 14 },
+  kudosPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14 },
   kudosIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   kudosTitle: { ...text(16, '800') },
   kudosBody: { ...text(13, '500', colors.muted) },
