@@ -58,7 +58,7 @@ export default function CourtScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <RemoteImage url={venue.coverUrl} style={StyleSheet.absoluteFillObject} label={`${venue.name} photo`} />
-          <LinearGradient colors={['rgba(10,11,10,0.05)', 'rgba(10,11,10,0.4)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFillObject} />
+          <LinearGradient colors={['rgba(244,245,241,0)', 'rgba(244,245,241,0.6)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFillObject} />
           <Text style={styles.heroKicker}>Book a court</Text>
           <Text style={styles.title}>{venue.name.replace('[DEMO] ', '')}</Text>
         </View>
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   slotNote: { ...text(12, '600', colors.link) },
   slotTextOff: { color: colors.offText },
   slotTextOn: { color: colors.primaryInk },
-  summary: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.panelLine, borderRadius: 22, padding: 16, gap: 12, marginTop: 8 },
+  summary: { backgroundColor: colors.lime, borderRadius: 22, padding: 16, gap: 12, marginTop: 8 },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   summaryText: { ...text(15, '700'), flex: 1 },
 });
