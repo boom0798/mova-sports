@@ -22,13 +22,13 @@ page.on('pageerror', (error) => console.log('page error:', error.message));
 await page.goto(base + '/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 // Sign in as a sample player so the profile has data.
-await page.evaluate(() => {
-  const raw = localStorage.getItem('mova.demo.v1');
-  if (!raw) return;
-  const db = JSON.parse(raw);
-  db.sessionUserId = 'demo-paolo';
-  localStorage.setItem('mova.demo.v1', JSON.stringify(db));
-});
+await page.goto(base + '/sign-in', { waitUntil: 'networkidle' });
+await page.waitForTimeout(1000);
+await page.getByLabel('Email').fill('paolo_reyes@demo.mova.app');
+await page.getByLabel('Password').fill('demomova1');
+await page.getByRole('button', { name: 'Sign in' }).click();
+await page.waitForTimeout(2500);
+console.log('signed in, now at', page.url());
 
 for (const [name, path] of pages) {
   await page.goto(base + path, { waitUntil: 'networkidle' });
