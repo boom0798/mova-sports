@@ -8,11 +8,13 @@ import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
 import { spotsLeft } from '../../../src/domain/meetups';
 import { priceLabel } from '../../../src/domain/pricing';
+import type { KudosKind, KudosPerson } from '../../../src/domain/kudos';
 import { LinearGradient } from 'expo-linear-gradient';
 import { dateParts, seatStatus } from '../../../src/domain/ticket';
 import { Avatar, Button, EmptyState, ErrorState, Icon, LoadingState, Pill, Screen } from '../../../src/ui/components';
 import { PressScale } from '../../../src/ui/motion';
 import { RemoteImage } from '../../../src/ui/meetups';
+import { KudosGiver } from '../../../src/ui/kudos';
 import { AttendanceQr } from '../../../src/ui/qr';
 import { colors, text, heading, kicker, lift } from '../../../src/ui/theme';
 
@@ -22,6 +24,23 @@ export default function EventScreen() {
   const { requireAuth } = useAuthGate();
   const event = useQuery(() => api.getEvent(id), [id, epoch]);
   const roster = useQuery(() => api.listRsvps(id), [id, epoch]);
+  const started = event.data ? new Date(event.data.startsAt).getTime() <= Date.now() : false;
+  const kudos = useQuery(() => (user && started ? api.kudosRoster(id) : Promise.resolve(null)), [id, epoch, user?.id, started]);
+  const [kudosBusy, setKudosBusy] = useState<string | null>(null);
+  const [kudosNote, setKudosNote] = useState<string | null>(null);
+  const giveKudos = (person: KudosPerson, kind: KudosKind) => {
+    const key = `${person.userId}:${kind}`;
+    setKudosBusy(key);
+    setKudosNote(null);
+    void api
+      .toggleKudos(id, person.userId, kind)
+      .then((given) => {
+        if (given) setKudosNote(`Sent to ${person.displayName}.`);
+        kudos.reload();
+      })
+      .catch((reason: unknown) => setKudosNote(reason instanceof Error ? reason.message : 'Could not send kudos.'))
+      .finally(() => setKudosBusy(null));
+  };
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const item = event.data;
@@ -128,6 +147,19 @@ export default function EventScreen() {
                 <AttendanceQr value={item.myToken} />
               </View>
             ) : null}
+            {kudos.data?.canGive && kudos.data.people.length > 0 ? (
+              <View style={styles.kudos}>
+                <Text style={kicker(colors.brand)}>After the game</Text>
+                <Text style={styles.heading}>Give kudos</Text>
+                <Text style={styles.meta}>Thank the people you played with. They see the totals on their profile, never who gave what.</Text>
+                <KudosGiver people={kudos.data.people} busy={kudosBusy} onToggle={giveKudos} />
+                {kudosNote ? (
+                  <Text accessibilityRole="alert" style={styles.kudosNote}>
+                    {kudosNote}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
             <Text style={styles.heading}>Going</Text>
             <View style={styles.roster}>
               {roster.data?.filter((person) => person.status === 'going').map((person) => (
@@ -164,6 +196,8 @@ function Stat({ icon, label, value, sub }: { icon: 'calendar-outline' | 'priceta
 }
 
 const styles = StyleSheet.create({
+  kudos: { gap: 8 },
+  kudosNote: { ...text(14, '700', colors.brand) },
   content: { padding: 16, gap: 12, paddingBottom: 48 },
   hero: { height: 320, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingBottom: 8, justifyContent: 'flex-end', gap: 8, backgroundColor: colors.photoBg, overflow: 'hidden' },
   title: { ...heading(40) },

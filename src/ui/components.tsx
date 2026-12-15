@@ -22,7 +22,7 @@ import { BrandLockup } from './brand';
 import { FadeIn, PressScale, Skeleton } from './motion';
 import { colors, frame, glow, heading, kicker, lift, radius, sans, text } from './theme';
 
-type IconName = keyof typeof Ionicons.glyphMap;
+export type IconName = keyof typeof Ionicons.glyphMap;
 
 /** MOVA uses one icon family everywhere: Ionicons, outline when idle, filled when on. */
 export function Icon({ name, size = 18, color = colors.text }: { name: IconName; size?: number; color?: string }) {

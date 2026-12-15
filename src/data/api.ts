@@ -115,4 +115,9 @@ export interface MovaApi {
   quote(input: { kind: 'session' | 'venue' | 'ticket' | 'plus' | 'merch'; refId: string; quantity?: number }): Promise<{ label: string; subtotal: number; fee: number; total: number; simulated: true }>;
   setProductImage(slug: string, url: string, color?: string): Promise<void>;
   productImageOverride(slug: string): Promise<string | null>;
+  /** Players who were at a session with you, and the kudos you already gave them there. */
+  kudosRoster(eventId: string): Promise<import('../domain/kudos').KudosRoster>;
+  /** Gives one kind of kudos to a player for a session, or takes it back. Resolves to true when given. */
+  toggleKudos(eventId: string, receiverId: string, kind: import('../domain/kudos').KudosKind): Promise<boolean>;
+  kudosSummary(userId: string): Promise<import('../domain/kudos').KudosSummary>;
 }

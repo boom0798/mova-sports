@@ -8,6 +8,7 @@ import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Avatar, Button, QueryStatus, Screen, Wordmark } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
+import { KudosSummaryCard } from '../../../src/ui/kudos';
 import { colors, text, heading, kicker, lift } from '../../../src/ui/theme';
 
 export default function Profile() {
@@ -17,6 +18,7 @@ export default function Profile() {
   const posts = useQuery(() => api.listPosts({ city: 'all', sport: 'all', followingOnly: false }), [epoch, user?.id]);
   const gallery = useQuery(() => api.listGallery(), [epoch, user?.id]);
   const communities = useQuery(() => api.listCommunities({ city: 'all', sport: 'all' }), [epoch, user?.id]);
+  const kudos = useQuery(() => (user ? api.kudosSummary(user.id) : Promise.resolve(null)), [user?.id, epoch]);
   const counts = useQuery(() => (user ? api.followerCount(user.id) : Promise.resolve({ followers: 0, following: 0 })), [user?.id, epoch]);
   const [distanceNote, setDistanceNote] = useState<string | null>(null);
   const [busyImport, setBusyImport] = useState(false);
@@ -167,6 +169,8 @@ export default function Profile() {
           />
           <Stat label="Uploaded media" value={String(uploads)} />
         </View>
+        <Text style={styles.section}>Kudos</Text>
+        {kudos.data ? <KudosSummaryCard summary={kudos.data} /> : null}
         <Text style={styles.section}>About</Text>
         <Text style={styles.about}>{user.bio || 'Add a short bio in Edit profile.'}</Text>
         <Text style={styles.meta}>

@@ -3,12 +3,14 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { cityFeed } from '../../../src/domain/feed';
+import { kudosProblem } from '../../../src/domain/kudos';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
 import { SPORTS, type Sport } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
-import { Button, CitySwitch, EmptyState, ErrorState, LoadingState, Screen, Select, Wordmark } from '../../../src/ui/components';
+import { Button, CitySwitch, EmptyState, ErrorState, Icon, LoadingState, Screen, Select, Wordmark } from '../../../src/ui/components';
+import { PressScale } from '../../../src/ui/motion';
 import { FeedCard } from '../../../src/ui/feed';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { TicketCard } from '../../../src/ui/ticket';
@@ -27,6 +29,12 @@ export default function Home() {
   const events = useQuery(() => api.listEvents({ city, sport: 'all', when: 'upcoming' }), [epoch, user?.id, city]);
   const posts = useQuery(() => api.listPosts({ city, sport: 'all', followingOnly: false }), [epoch, user?.id, city]);
   const clubs = useQuery(() => api.listCommunities({ city, sport: 'all' }), [epoch, user?.id, city]);
+  const past = useQuery(() => (user ? api.listEvents({ city: 'all', sport: 'all', when: 'past' }) : Promise.resolve([])), [epoch, user?.id]);
+  const lastGame = (past.data ?? [])
+    .filter((event) => event.myStatus === 'going' && !kudosProblem({ startsAt: event.startsAt, now: new Date(), wasThere: true }))
+    .sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0];
+  const lastKudos = useQuery(() => (lastGame ? api.kudosRoster(lastGame.id) : Promise.resolve(null)), [epoch, lastGame?.id]);
+  const owesKudos = Boolean(lastKudos.data?.canGive && lastKudos.data.people.length > 0 && lastKudos.data.people.every((person) => person.given.length === 0));
   const notes = useQuery(() => (user ? api.listNotifications() : Promise.resolve([])), [epoch, user?.id]);
   const unread = (notes.data ?? []).filter((item) => !item.readAt).length;
 
@@ -104,6 +112,22 @@ export default function Home() {
             </View>
           </View>
         </View>
+
+        {owesKudos && lastGame ? (
+          <PressScale accessibilityRole="button" accessibilityLabel={`Give kudos for ${lastGame.title}`} onPress={() => router.push(`/(main)/event/${lastGame.id}`)} style={styles.kudosPrompt}>
+            <View style={styles.kudosIcon}>
+              <Icon name="hand-left" size={22} color={colors.primaryInk} />
+            </View>
+            <View style={styles.grow}>
+              <Text style={styles.askKicker}>After the game</Text>
+              <Text style={styles.kudosTitle} numberOfLines={1}>
+                How was {lastGame.title}?
+              </Text>
+              <Text style={styles.kudosBody}>Give kudos to the {lastKudos.data!.people.length === 1 ? 'player' : `${lastKudos.data!.people.length} players`} you played with.</Text>
+            </View>
+            <Icon name="chevron-forward" size={20} color={colors.brand} />
+          </PressScale>
+        ) : null}
 
         <View style={styles.panel}>
           <View style={styles.sectionHead}>
@@ -196,6 +220,10 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  kudosPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: 20, borderWidth: 1, borderColor: colors.panelLine, padding: 14 },
+  kudosIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  kudosTitle: { ...text(16, '800') },
+  kudosBody: { ...text(13, '500', colors.muted) },
   content: { padding: 16, paddingBottom: 128, gap: 16 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },

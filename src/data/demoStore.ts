@@ -39,6 +39,7 @@ import type {
   SignUpInput,
   Sport,
 } from '../domain/types';
+import { isKudosKind, kudosProblem, summarize, type KudosKind } from '../domain/kudos';
 import { MovaError, type MovaApi } from './api';
 import { buildDemo, type DemoDb, type DemoPost } from './demoSeed';
 
@@ -1279,6 +1280,52 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
     async productImageOverride(slug: string) {
       return db.productImages[slug] ?? null;
     },
+    async kudosRoster(eventId: string) {
+      const me = session();
+      const event = db.events.find((item) => item.id === eventId);
+      if (!event) throw new MovaError('That session is gone.');
+      const there = (userId: string) =>
+        db.rsvps.some((row) => row.eventId === eventId && row.userId === userId && row.status === 'going') ||
+        db.attendance.some((row) => row.eventId === eventId && row.userId === userId);
+      const reason = kudosProblem({ startsAt: event.startsAt, now: new Date(), wasThere: there(me.id) });
+      const ids = new Set([
+        ...db.rsvps.filter((row) => row.eventId === eventId && row.status === 'going').map((row) => row.userId),
+        ...db.attendance.filter((row) => row.eventId === eventId).map((row) => row.userId),
+      ]);
+      ids.delete(me.id);
+      const people = [...ids]
+        .map((id) => db.profiles.find((profile) => profile.id === id))
+        .filter((profile): profile is Profile => profile !== undefined && !isBlocked(blocks(), me.id, profile.id))
+        .map((profile) => ({
+          userId: profile.id,
+          displayName: profile.displayName,
+          username: profile.username,
+          avatarColor: profile.avatarColor,
+          given: db.kudos.filter((row) => row.eventId === eventId && row.giverId === me.id && row.receiverId === profile.id).map((row) => row.kind),
+        }))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName));
+      return { canGive: reason === null, reason, people };
+    },
+    async toggleKudos(eventId: string, receiverId: string, kind: KudosKind) {
+      const me = session();
+      if (!isKudosKind(kind)) throw new MovaError('Pick a kind of kudos.');
+      if (receiverId === me.id) throw new MovaError('Kudos are for other players.');
+      const roster = await api.kudosRoster(eventId);
+      if (!roster.canGive) throw new MovaError(roster.reason ?? 'Kudos are closed for this session.');
+      if (!roster.people.some((person) => person.userId === receiverId)) throw new MovaError('They were not at this session.');
+      const index = db.kudos.findIndex((row) => row.eventId === eventId && row.giverId === me.id && row.receiverId === receiverId && row.kind === kind);
+      if (index >= 0) {
+        db.kudos.splice(index, 1);
+        persist();
+        return false;
+      }
+      db.kudos.push({ eventId, giverId: me.id, receiverId, kind, createdAt: new Date().toISOString() });
+      persist();
+      return true;
+    },
+    async kudosSummary(userId: string) {
+      return summarize(db.kudos.filter((row) => row.receiverId === userId));
+    },
   };
 
   function decorateCommunity(item: DemoDb['communities'][number], me: Profile | null): Community {
@@ -1314,7 +1361,11 @@ function load(storage?: DemoStorage): DemoDb {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoDb;
-      if (parsed.version === 7 && Array.isArray(parsed.postJoins) && Array.isArray(parsed.profiles) && parsed.shop && Array.isArray(parsed.shopProducts)) return parsed;
+      if (parsed.version === 7 && Array.isArray(parsed.postJoins) && Array.isArray(parsed.profiles) && parsed.shop && Array.isArray(parsed.shopProducts)) {
+        // Saved before kudos existed: start with none rather than break.
+        if (!Array.isArray(parsed.kudos)) parsed.kudos = [];
+        return parsed;
+      }
     } catch {
       storage?.removeItem(STORAGE_KEY);
     }
