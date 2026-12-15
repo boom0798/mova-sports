@@ -13,12 +13,16 @@ const contrast = (a: string, b: string) => {
   return (hi! + 0.05) / (lo! + 0.05);
 };
 
-describe('dark theme', () => {
+describe('light theme', () => {
   it.each([
     ['text on cards', colors.text, colors.bgRaised],
     ['muted text on cards', colors.muted, colors.bgRaised],
     ['muted text on sunken panels', colors.muted, colors.bgSunken],
-    ['lime on cards', colors.brand, colors.bgRaised],
+    ['accent green on cards', colors.brand, colors.bgRaised],
+    ['accent green on the page', colors.brand, colors.bg],
+    ['links on cards', colors.link, colors.bgRaised],
+    ['text on the page', colors.text, colors.bg],
+    ['muted text on the page', colors.muted, colors.bg],
     ['ink on the lime button', colors.primaryInk, colors.primary],
     ['soft lime text', colors.limeInk, colors.lime],
     ['text on feature panels', colors.onDarkMuted, colors.panel],
@@ -38,24 +42,26 @@ describe('dark theme', () => {
     expect(contrast(colors.field, colors.bgRaised)).toBeGreaterThanOrEqual(3);
   });
 
-  it('uses the brand lime Jom chose', () => {
-    expect(colors.brand).toBe('#BEE639');
+  it('uses the brand lime Jom chose for filled accents', () => {
+    expect(colors.primary).toBe('#BEE639');
   });
 
-  it('uses the supporting colors Jom approved', () => {
-    expect(colors.text).toBe('#F2F0EA');
-    expect(colors.gold).toBe('#C9A86A');
-    expect(colors.coral).toBe('#FF6B4A');
+  it('never uses lime as text on white', () => {
+    expect(contrast(colors.primary, colors.bgRaised)).toBeLessThan(4.5);
+    expect(colors.brand).not.toBe(colors.primary);
+    expect(colors.link).not.toBe(colors.primary);
   });
 
-  it('layers three charcoal shades from page to sheet', () => {
-    const order = [colors.bg, colors.bgRaised, colors.bgSunken, colors.bgSheet].map(luminance);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  it('puts white cards and sheets on a softer page', () => {
+    expect(colors.bgRaised).toBe('#FFFFFF');
+    expect(colors.bgSheet).toBe('#FFFFFF');
+    expect(luminance(colors.bg)).toBeLessThan(luminance(colors.bgRaised));
+    expect(luminance(colors.bgSunken)).toBeLessThan(luminance(colors.bg));
   });
 
-  it('the web page behind the app is dark too', () => {
+  it('the web page behind the app is light too', () => {
     const html = readFileSync(join(import.meta.dirname, '..', 'public/index.html'), 'utf8');
-    expect(html).toContain('background: #0a0b0a');
+    expect(html).toContain('background: #f4f5f1');
   });
 });
 
