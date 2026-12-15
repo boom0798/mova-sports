@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  editCoverText: { ...text(13, '700') },
+  editCoverText: { ...text(13, '700', colors.onDark) },
   identity: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', marginTop: -38, paddingHorizontal: 8 },
   flex: { flex: 1, gap: 2, paddingTop: 34 },
   name: { ...heading(32) },
