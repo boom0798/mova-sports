@@ -30,7 +30,7 @@ for (const step of plan.pages) {
   }
   for (const label of step.click ?? []) {
     await page.getByRole(step.role ?? 'button', { name: label, exact: false }).first().click();
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(step.wait ?? 1200);
   }
   if (step.scroll) {
     await page.mouse.wheel(0, step.scroll);
