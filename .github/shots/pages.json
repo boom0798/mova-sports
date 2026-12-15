@@ -1,0 +1,11 @@
+{
+  "email": "paolo_reyes@demo.mova.app",
+  "pages": [
+    { "name": "1-wallet", "path": "/passes" },
+    { "name": "2-pass", "path": "/pass/evt-5k", "full": true },
+    { "name": "3-event-pass", "path": "/event/evt-5k", "scroll": 700 },
+    { "name": "4-door-list", "path": "/check-in/evt-5k" },
+    { "name": "5-celebration", "click": ["Check in Paolo Reyes"], "wait": 500 },
+    { "name": "6-pass-checked-in", "path": "/pass/evt-5k" }
+  ]
+}
