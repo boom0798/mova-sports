@@ -121,6 +121,31 @@ export interface DemoNote {
   createdAt: string;
 }
 
+export interface DemoChatThread {
+  id: string;
+  kind: 'direct' | 'event' | 'group';
+  eventId: string | null;
+  communityId: string | null;
+  /** Direct chats only: the two players. Direct chats exist only after two players match. */
+  participantIds: string[];
+  createdAt: string;
+}
+
+export interface DemoChatMessage {
+  id: string;
+  threadId: string;
+  senderId: string;
+  body: string;
+  hidden: boolean;
+  createdAt: string;
+}
+
+export interface DemoChatRead {
+  threadId: string;
+  userId: string;
+  lastReadAt: string;
+}
+
 export interface DemoDb {
   version: 7;
   nonce: number;
@@ -155,6 +180,9 @@ export interface DemoDb {
   shop: import('./moneyDemo').ShopFront;
   venueBookings: import('./moneyDemo').DemoVenueBooking[];
   postJoins: { postId: string; userId: string }[];
+  chatThreads: DemoChatThread[];
+  chatMessages: DemoChatMessage[];
+  chatReads: DemoChatRead[];
 }
 
 function person(input: {
@@ -1142,7 +1170,68 @@ export function buildDemo(now = new Date()): DemoDb {
       { postId: 'post-invite-run', userId: 'demo-paolo' },
       { postId: 'post-hike-joiners', userId: 'demo-amina' },
     ],
+    ...seedChats(now),
   };
+}
+
+/**
+ * Sample chats. The two direct chats stand in for players who matched as sports partners;
+ * the app itself has no way to start a direct chat until matching ships.
+ * Paolo (paolo_reyes) has unread messages in his direct chat, the Plaza 5K chat and Tagum Night Runs.
+ */
+export function seedChats(now: Date): Pick<DemoDb, 'chatThreads' | 'chatMessages' | 'chatReads'> {
+  const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const hour = 60;
+  const day = 24 * hour;
+  const chatThreads: DemoChatThread[] = [
+    { id: 'chat-direct-maya-paolo', kind: 'direct', eventId: null, communityId: null, participantIds: ['demo-maya', 'demo-paolo'], createdAt: ago(2 * day) },
+    { id: 'chat-direct-amina-bea', kind: 'direct', eventId: null, communityId: null, participantIds: ['demo-amina', 'demo-bea'], createdAt: ago(3 * day) },
+    { id: 'chat-evt-5k', kind: 'event', eventId: 'evt-5k', communityId: null, participantIds: [], createdAt: ago(day + 4 * hour) },
+    { id: 'chat-com-tagum-run', kind: 'group', eventId: null, communityId: 'com-tagum-run', participantIds: [], createdAt: ago(5 * day) },
+    { id: 'chat-com-davao-pb', kind: 'group', eventId: null, communityId: 'com-davao-pb', participantIds: [], createdAt: ago(4 * day) },
+  ];
+  const lines: [string, string, string, number][] = [
+    ['chat-direct-maya-paolo', 'demo-paolo', 'Hi Maya! We matched for pickleball. Up for doubles this week?', 2 * day - 30],
+    ['chat-direct-maya-paolo', 'demo-maya', 'Yes! I can do Thursday early, before work.', 2 * day - 50],
+    ['chat-direct-maya-paolo', 'demo-maya', 'Sunrise courts at 6 AM? Bring a spare paddle if you have one.', 2 * day - 52],
+    ['chat-direct-maya-paolo', 'demo-paolo', 'Deal. I will drive down from Tagum the night before.', day + 3 * hour],
+    ['chat-direct-maya-paolo', 'demo-maya', 'Nice. I booked court 2 for an hour.', 50],
+    ['chat-direct-maya-paolo', 'demo-maya', 'Liza might join us for a four. Okay with you?', 48],
+    ['chat-direct-amina-bea', 'demo-amina', 'Hey Bea, matched with you for easy runs. Do you run Sundays?', 3 * day - 20],
+    ['chat-direct-amina-bea', 'demo-bea', 'Sundays at 5:30 AM, around the plaza. Join me!', 3 * day - 45],
+    ['chat-direct-amina-bea', 'demo-amina', 'See you there. I will wear the orange cap.', 2 * day],
+    ['chat-evt-5k', 'demo-paolo', 'Welcome to the Plaza 5K chat. We meet at the fountain, 6:15 PM.', day + 3 * hour],
+    ['chat-evt-5k', 'demo-bea', 'Is there a bag drop?', day + 2 * hour],
+    ['chat-evt-5k', 'demo-paolo', 'No bag drop, but my car is on the city hall side. You can leave things there.', day + 2 * hour - 6],
+    ['chat-evt-5k', 'demo-paolo', 'Bring a light. Some stretches are dark.', day + 2 * hour - 8],
+    ['chat-evt-5k', 'demo-bea', 'Bringing a friend who might RSVP later. Pace is easy, right?', 35],
+    ['chat-com-tagum-run', 'demo-amina', 'Anyone up for a recovery jog tomorrow morning?', 7 * hour],
+    ['chat-com-tagum-run', 'demo-joy', 'Me! 5:30 at the plaza?', 6 * hour + 40],
+    ['chat-com-tagum-run', 'demo-amina', 'Perfect. Slow and chatty.', 6 * hour + 35],
+    ['chat-com-tagum-run', 'demo-bea', 'Count me in. New shoes need breaking in.', 20],
+    ['chat-com-davao-pb', 'demo-liza', 'Courts 1 and 2 are resurfaced. They play fast now.', day + 5 * hour],
+    ['chat-com-davao-pb', 'demo-nilo', 'Finally! See everyone Saturday.', day + 4 * hour],
+    ['chat-com-davao-pb', 'demo-maya', 'Beginners welcome at the 6:30 slot. Paddles to borrow by the bench.', 3 * hour],
+  ];
+  const chatMessages: DemoChatMessage[] = lines.map(([threadId, senderId, body, minutesAgo], index) => ({
+    id: `msg-seed-${index + 1}`,
+    threadId,
+    senderId,
+    body,
+    hidden: false,
+    createdAt: ago(minutesAgo),
+  }));
+  const chatReads: DemoChatRead[] = [
+    { threadId: 'chat-direct-maya-paolo', userId: 'demo-paolo', lastReadAt: ago(day + 3 * hour) },
+    { threadId: 'chat-direct-maya-paolo', userId: 'demo-maya', lastReadAt: ago(48) },
+    { threadId: 'chat-direct-amina-bea', userId: 'demo-amina', lastReadAt: ago(2 * day) },
+    { threadId: 'chat-direct-amina-bea', userId: 'demo-bea', lastReadAt: ago(3 * day - 45) },
+    { threadId: 'chat-evt-5k', userId: 'demo-paolo', lastReadAt: ago(day + 2 * hour - 8) },
+    { threadId: 'chat-evt-5k', userId: 'demo-bea', lastReadAt: ago(35) },
+    { threadId: 'chat-com-tagum-run', userId: 'demo-paolo', lastReadAt: ago(7 * hour + 5) },
+    { threadId: 'chat-com-davao-pb', userId: 'demo-maya', lastReadAt: ago(3 * hour) },
+  ];
+  return { chatThreads, chatMessages, chatReads };
 }
 
 function seedBookings(now: Date): DemoDb['venueBookings'] {

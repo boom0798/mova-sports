@@ -16,9 +16,13 @@ import {
 } from '../domain/courts';
 import { isPlus, openPayment, quoteFor, sellTicket, settleDemoPayment } from './moneyDemo';
 import { evaluateCheckIn } from '../domain/tokens';
+import { chatAccessProblem, sortChats, unreadCount, validateChatMessage } from '../domain/chat';
 import { validateEvent, validatePost, validateUsername } from '../domain/validate';
 import { canSeePost, canSeeProfile, filterFeed, isBlocked } from '../domain/visibility';
 import type {
+  ChatMessage,
+  ChatSummary,
+  ChatThread,
   City,
   Comment,
   Community,
@@ -40,7 +44,7 @@ import type {
   Sport,
 } from '../domain/types';
 import { MovaError, type MovaApi } from './api';
-import { buildDemo, type DemoDb, type DemoPost } from './demoSeed';
+import { buildDemo, seedChats, type DemoChatThread, type DemoDb, type DemoPost } from './demoSeed';
 
 export interface DemoStorage {
   getItem(key: string): string | null;
@@ -218,6 +222,140 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       status: row.status,
       totalPhp: payment?.total ?? (venue ? venue.pricePerHour * row.hours : 0),
     };
+  }
+
+  function rsvpStatusOf(eventId: string, userId: string) {
+    return db.rsvps.find((row) => row.eventId === eventId && row.userId === userId)?.status ?? null;
+  }
+
+  function chatProblem(thread: DemoChatThread, me: Profile | null): string | null {
+    if (thread.kind === 'direct') {
+      const other = thread.participantIds.find((id) => id !== me?.id) ?? '';
+      return chatAccessProblem({
+        kind: 'direct',
+        viewerId: me?.id ?? null,
+        participantIds: thread.participantIds,
+        blockedWithOther: Boolean(me && isBlocked(blocks(), me.id, other)),
+      });
+    }
+    if (thread.kind === 'event') {
+      const event = db.events.find((item) => item.id === thread.eventId);
+      return chatAccessProblem({
+        kind: 'event',
+        viewerId: me?.id ?? null,
+        hostId: event?.hostId ?? null,
+        rsvpStatus: me && event ? rsvpStatusOf(event.id, me.id) : null,
+      });
+    }
+    return chatAccessProblem({
+      kind: 'group',
+      viewerId: me?.id ?? null,
+      isMember: Boolean(me && db.members.some((row) => row.communityId === thread.communityId && row.userId === me.id)),
+    });
+  }
+
+  function chatThreadOrThrow(threadId: string): DemoChatThread {
+    const thread = db.chatThreads.find((item) => item.id === threadId);
+    if (!thread) throw new MovaError('That chat is gone.');
+    return thread;
+  }
+
+  /** Visible to me: not hidden by a moderator, and nobody blocked either way. */
+  function visibleChatMessages(threadId: string, me: Profile) {
+    return db.chatMessages
+      .filter((row) => row.threadId === threadId && !row.hidden && !isBlocked(blocks(), me.id, row.senderId))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  }
+
+  function decorateChatMessage(row: DemoDb['chatMessages'][number], me: Profile): ChatMessage {
+    const sender = db.profiles.find((item) => item.id === row.senderId);
+    return {
+      id: row.id,
+      threadId: row.threadId,
+      senderId: row.senderId,
+      body: row.body,
+      createdAt: row.createdAt,
+      mine: row.senderId === me.id,
+      sender: sender
+        ? authorOf(sender)
+        : { id: row.senderId, displayName: 'Player', username: 'player', avatarColor: '#A8E60F', isDemo: true, city: 'tagum' },
+    };
+  }
+
+  function chatSummary(
+    me: Profile,
+    input: { thread: DemoChatThread | null; kind: DemoChatThread['kind']; refId: string | null; title: string; sport: Sport | null; other: Profile | null; memberCount: number; createdAt: string },
+  ): ChatSummary {
+    const messages = input.thread ? visibleChatMessages(input.thread.id, me) : [];
+    const last = messages[messages.length - 1];
+    const read = input.thread ? db.chatReads.find((row) => row.threadId === input.thread!.id && row.userId === me.id) : undefined;
+    return {
+      id: input.thread?.id ?? null,
+      kind: input.kind,
+      refId: input.refId,
+      title: input.title,
+      sport: input.sport,
+      other: input.other ? authorOf(input.other) : null,
+      lastMessage: last
+        ? {
+            body: last.body,
+            senderId: last.senderId,
+            senderName: db.profiles.find((item) => item.id === last.senderId)?.displayName ?? 'Player',
+            mine: last.senderId === me.id,
+          }
+        : null,
+      lastActivityAt: last?.createdAt ?? input.thread?.createdAt ?? input.createdAt,
+      unread: unreadCount(messages, me.id, read?.lastReadAt ?? null),
+      memberCount: input.memberCount,
+    };
+  }
+
+  function eventChatMembers(eventId: string, hostId: string): number {
+    const ids = new Set([hostId]);
+    db.rsvps.filter((row) => row.eventId === eventId && row.status === 'going').forEach((row) => ids.add(row.userId));
+    return ids.size;
+  }
+
+  function summarizeThread(thread: DemoChatThread, me: Profile): ChatSummary | null {
+    if (thread.kind === 'direct') {
+      const other = db.profiles.find((item) => item.id === thread.participantIds.find((id) => id !== me.id));
+      if (!other) return null;
+      return chatSummary(me, { thread, kind: 'direct', refId: null, title: other.displayName, sport: null, other, memberCount: 2, createdAt: thread.createdAt });
+    }
+    if (thread.kind === 'event') {
+      const event = db.events.find((item) => item.id === thread.eventId);
+      if (!event) return null;
+      return chatSummary(me, {
+        thread,
+        kind: 'event',
+        refId: event.id,
+        title: event.title,
+        sport: event.sport,
+        other: null,
+        memberCount: eventChatMembers(event.id, event.hostId),
+        createdAt: event.createdAt,
+      });
+    }
+    const community = db.communities.find((item) => item.id === thread.communityId);
+    if (!community) return null;
+    return chatSummary(me, {
+      thread,
+      kind: 'group',
+      refId: community.id,
+      title: community.name,
+      sport: community.sport,
+      other: null,
+      memberCount: db.members.filter((row) => row.communityId === community.id).length,
+      createdAt: community.createdAt,
+    });
+  }
+
+  function threadForChat(thread: DemoChatThread, me: Profile): ChatThread | null {
+    const summary = summarizeThread(thread, me);
+    if (!summary) return null;
+    const blocked = thread.kind === 'direct' && Boolean(summary.other && isBlocked(blocks(), me.id, summary.other.id));
+    if (blocked) return { ...summary, id: thread.id, lastMessage: null, unread: 0, blocked: true };
+    return { ...summary, id: thread.id, blocked: false };
   }
 
   const api: MovaApi = {
@@ -805,6 +943,130 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       notify(toUserId, 'note', 'New note', `${me.displayName} sent you a note.`, idempotencyKey('note', `note-${db.nonce}`, toUserId));
       persist();
     },
+    async listChats() {
+      const me = session();
+      const out: ChatSummary[] = [];
+      for (const thread of db.chatThreads) {
+        if (thread.kind !== 'direct' || !thread.participantIds.includes(me.id)) continue;
+        if (chatProblem(thread, me)) continue;
+        const summary = summarizeThread(thread, me);
+        if (summary) out.push(summary);
+      }
+      const since = Date.now() - 24 * 60 * 60 * 1000;
+      for (const event of db.events) {
+        if (new Date(event.startsAt).getTime() < since) continue;
+        if (event.hostId !== me.id && rsvpStatusOf(event.id, me.id) !== 'going') continue;
+        const thread = db.chatThreads.find((item) => item.kind === 'event' && item.eventId === event.id) ?? null;
+        out.push(
+          thread
+            ? summarizeThread(thread, me)!
+            : chatSummary(me, {
+                thread: null,
+                kind: 'event',
+                refId: event.id,
+                title: event.title,
+                sport: event.sport,
+                other: null,
+                memberCount: eventChatMembers(event.id, event.hostId),
+                createdAt: event.createdAt,
+              }),
+        );
+      }
+      for (const row of db.members.filter((item) => item.userId === me.id)) {
+        const community = db.communities.find((item) => item.id === row.communityId);
+        if (!community) continue;
+        const thread = db.chatThreads.find((item) => item.kind === 'group' && item.communityId === community.id) ?? null;
+        out.push(
+          thread
+            ? summarizeThread(thread, me)!
+            : chatSummary(me, {
+                thread: null,
+                kind: 'group',
+                refId: community.id,
+                title: community.name,
+                sport: community.sport,
+                other: null,
+                memberCount: db.members.filter((item) => item.communityId === community.id).length,
+                createdAt: community.createdAt,
+              }),
+        );
+      }
+      return sortChats(out);
+    },
+    async getChat(threadId) {
+      const me = session();
+      const thread = db.chatThreads.find((item) => item.id === threadId);
+      if (!thread) return null;
+      if (thread.kind === 'direct') {
+        if (!thread.participantIds.includes(me.id)) return null;
+      } else if (chatProblem(thread, me)) {
+        return null;
+      }
+      return threadForChat(thread, me);
+    },
+    async listChatMessages(threadId) {
+      const me = session();
+      const thread = chatThreadOrThrow(threadId);
+      const problem = chatProblem(thread, me);
+      if (problem) throw new MovaError(problem);
+      return visibleChatMessages(thread.id, me).map((row) => decorateChatMessage(row, me));
+    },
+    async sendChatMessage(threadId, body) {
+      const me = session();
+      const checked = validateChatMessage(body);
+      if (!checked.ok) throw new MovaError(checked.error);
+      const thread = chatThreadOrThrow(threadId);
+      const problem = chatProblem(thread, me);
+      if (problem) throw new MovaError(problem);
+      db.nonce += 1;
+      const now = new Date().toISOString();
+      const row = { id: `msg-${db.nonce}`, threadId, senderId: me.id, body: checked.body, hidden: false, createdAt: now };
+      db.chatMessages.push(row);
+      setChatRead(threadId, me.id, now);
+      persist();
+      return decorateChatMessage(row, me);
+    },
+    async markChatRead(threadId) {
+      const me = session();
+      const thread = db.chatThreads.find((item) => item.id === threadId);
+      if (!thread || chatProblem(thread, me)) return;
+      const messages = visibleChatMessages(threadId, me);
+      const read = db.chatReads.find((row) => row.threadId === threadId && row.userId === me.id);
+      // Only write when something changes, so an open chat does not keep refreshing every screen.
+      if (read && unreadCount(messages, me.id, read.lastReadAt) === 0) return;
+      const latest = messages[messages.length - 1]?.createdAt;
+      const now = new Date().toISOString();
+      setChatRead(threadId, me.id, latest && latest > now ? latest : now);
+      persist();
+    },
+    async openEventChat(eventId) {
+      const me = session();
+      const event = db.events.find((item) => item.id === eventId);
+      if (!event) throw new MovaError('That session is gone.');
+      const problem = chatAccessProblem({ kind: 'event', viewerId: me.id, hostId: event.hostId, rsvpStatus: rsvpStatusOf(event.id, me.id) });
+      if (problem) throw new MovaError(problem);
+      const existing = db.chatThreads.find((item) => item.kind === 'event' && item.eventId === eventId);
+      if (existing) return existing.id;
+      db.nonce += 1;
+      const thread: DemoChatThread = { id: `chat-${db.nonce}`, kind: 'event', eventId, communityId: null, participantIds: [], createdAt: new Date().toISOString() };
+      db.chatThreads.push(thread);
+      persist();
+      return thread.id;
+    },
+    async openGroupChat(communityId) {
+      const me = session();
+      if (!db.communities.some((item) => item.id === communityId)) throw new MovaError('That community is gone.');
+      const isMember = db.members.some((row) => row.communityId === communityId && row.userId === me.id);
+      const problem = chatAccessProblem({ kind: 'group', viewerId: me.id, isMember });
+      if (problem) throw new MovaError(problem);
+      const existing = db.chatThreads.find((item) => item.kind === 'group' && item.communityId === communityId);
+      if (existing) return existing.id;
+      db.nonce += 1;
+      const thread: DemoChatThread = { id: `chat-${db.nonce}`, kind: 'group', eventId: null, communityId, participantIds: [], createdAt: new Date().toISOString() };
+      db.chatThreads.push(thread);
+      persist();
+      return thread.id;
+    },
     async follow(userId) {
       const me = session();
       if (userId === me.id) throw new MovaError('You cannot follow yourself.');
@@ -885,6 +1147,7 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
           return canManageEvent(me.id, report.targetId);
         }
         if (report.targetType === 'community') return managesCommunity(me.id, report.targetId);
+        if (report.targetType === 'message') return managesChatMessage(me, report.targetId);
         return false;
       });
     },
@@ -897,6 +1160,10 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       if (action === 'hide' && report.targetType === 'post') {
         const post = db.posts.find((item) => item.id === report.targetId);
         if (post) post.moderationStatus = 'hidden';
+      }
+      if (action === 'hide' && report.targetType === 'message') {
+        const message = db.chatMessages.find((item) => item.id === report.targetId);
+        if (message) message.hidden = true;
       }
       if (action === 'hide' && report.targetType === 'comment') {
         db.comments = db.comments.filter((item) => item.id !== report.targetId);
@@ -1303,7 +1570,25 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       const post = db.posts.find((item) => item.id === report.targetId);
       return Boolean(post && managesCommunity(me.id, post.communityId));
     }
+    if (report.targetType === 'message') return managesChatMessage(me, report.targetId);
     return false;
+  }
+
+  /** Group owners and moderators look after their group chat; whoever can manage a session looks after its chat. */
+  function managesChatMessage(me: Profile, messageId: string): boolean {
+    if (me.isSteward) return true;
+    const message = db.chatMessages.find((item) => item.id === messageId);
+    const thread = message ? db.chatThreads.find((item) => item.id === message.threadId) : undefined;
+    if (!thread) return false;
+    if (thread.kind === 'group') return managesCommunity(me.id, thread.communityId);
+    if (thread.kind === 'event' && thread.eventId) return canManageEvent(me.id, thread.eventId);
+    return false;
+  }
+
+  function setChatRead(threadId: string, userId: string, at: string) {
+    const read = db.chatReads.find((row) => row.threadId === threadId && row.userId === userId);
+    if (read) read.lastReadAt = at > read.lastReadAt ? at : read.lastReadAt;
+    else db.chatReads.push({ threadId, userId, lastReadAt: at });
   }
 
   return api;
@@ -1314,7 +1599,13 @@ function load(storage?: DemoStorage): DemoDb {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoDb;
-      if (parsed.version === 7 && Array.isArray(parsed.postJoins) && Array.isArray(parsed.profiles) && parsed.shop && Array.isArray(parsed.shopProducts)) return parsed;
+      if (parsed.version === 7 && Array.isArray(parsed.postJoins) && Array.isArray(parsed.profiles) && parsed.shop && Array.isArray(parsed.shopProducts)) {
+        // Saved before chat existed: add the sample chats so the feature has something to show.
+        if (!Array.isArray(parsed.chatThreads)) Object.assign(parsed, seedChats(new Date()));
+        if (!Array.isArray(parsed.chatMessages)) parsed.chatMessages = [];
+        if (!Array.isArray(parsed.chatReads)) parsed.chatReads = [];
+        return parsed;
+      }
     } catch {
       storage?.removeItem(STORAGE_KEY);
     }
