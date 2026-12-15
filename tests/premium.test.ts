@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dateParts, seatStatus } from '../src/domain/ticket';
+import { dateParts, isLive, seatStatus } from '../src/domain/ticket';
 import { colors } from '../src/ui/palette';
 
 function luminance(hex: string) {
@@ -23,6 +23,13 @@ describe('dark theme', () => {
     ['soft lime text', colors.limeInk, colors.lime],
     ['text on feature panels', colors.onDarkMuted, colors.panel],
     ['errors on cards', colors.danger, colors.bgRaised],
+    ['text on sheets', colors.text, colors.bgSheet],
+    ['muted text on sheets', colors.muted, colors.bgSheet],
+    ['gold on cards', colors.gold, colors.bgRaised],
+    ['gold on its soft panel', colors.gold, colors.goldSoft],
+    ['ink on gold', colors.goldInk, colors.gold],
+    ['coral on cards', colors.coral, colors.bgRaised],
+    ['coral on its soft panel', colors.coral, colors.coralSoft],
   ])('%s is readable (4.5:1)', (_, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
@@ -33,6 +40,17 @@ describe('dark theme', () => {
 
   it('uses the brand lime Jom chose', () => {
     expect(colors.brand).toBe('#BEE639');
+  });
+
+  it('uses the supporting colors Jom approved', () => {
+    expect(colors.text).toBe('#F2F0EA');
+    expect(colors.gold).toBe('#C9A86A');
+    expect(colors.coral).toBe('#FF6B4A');
+  });
+
+  it('layers three charcoal shades from page to sheet', () => {
+    const order = [colors.bg, colors.bgRaised, colors.bgSunken, colors.bgSheet].map(luminance);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
   it('the web page behind the app is dark too', () => {
@@ -52,5 +70,13 @@ describe('ticket card', () => {
     expect(seatStatus({ capacity: 10, goingCount: 10, myStatus: null }).tone).toBe('full');
     expect(seatStatus({ capacity: 10, goingCount: 10, myStatus: 'going' }).label).toBe("You're going");
     expect(seatStatus({ capacity: 0, goingCount: 0, myStatus: null }).filled).toBe(0);
+  });
+
+  it('knows when a session is being played', () => {
+    const now = new Date('2026-12-15T10:00:00Z');
+    expect(isLive({ startsAt: '2026-12-15T09:30:00Z', durationMinutes: 60 }, now)).toBe(true);
+    expect(isLive({ startsAt: '2026-12-15T08:00:00Z', durationMinutes: 60 }, now)).toBe(false);
+    expect(isLive({ startsAt: '2026-12-15T09:00:00Z', durationMinutes: null }, now)).toBe(true);
+    expect(isLive({ startsAt: '2026-12-15T10:30:00Z', durationMinutes: 60 }, now)).toBe(false);
   });
 });

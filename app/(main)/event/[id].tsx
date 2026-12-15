@@ -9,7 +9,7 @@ import { useQuery } from '../../../src/state/useQuery';
 import { spotsLeft } from '../../../src/domain/meetups';
 import { priceLabel } from '../../../src/domain/pricing';
 import { LinearGradient } from 'expo-linear-gradient';
-import { dateParts, seatStatus } from '../../../src/domain/ticket';
+import { dateParts, isLive, seatStatus } from '../../../src/domain/ticket';
 import { Avatar, Button, EmptyState, ErrorState, Icon, LoadingState, Pill, Screen } from '../../../src/ui/components';
 import { PressScale } from '../../../src/ui/motion';
 import { RemoteImage } from '../../../src/ui/meetups';
@@ -55,6 +55,7 @@ export default function EventScreen() {
               <RemoteImage url={item.coverUrl} style={StyleSheet.absoluteFillObject} label={`${item.title} cover`} />
               <LinearGradient colors={['rgba(10,11,10,0.1)', 'rgba(10,11,10,0.35)', colors.bg]} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFillObject} />
               <View style={styles.row}>
+                {isLive(item) ? <Pill label="Live now" tone="live" /> : null}
                 <Pill label={SPORT_LABEL[item.sport]} />
                 <Pill label={CITY_LABEL[item.city]} tone="muted" />
                 {item.myStatus === 'going' ? <Pill label="You're going" /> : null}
@@ -69,9 +70,9 @@ export default function EventScreen() {
               <Stat icon="people-outline" label="Spots" value={`${spotsLeft(item.capacity, item.goingCount)} left`} sub={`${item.goingCount}/${item.capacity} going`} />
             </View>
             <View style={styles.bar} accessibilityLabel={seats.label}>
-              <View style={[styles.barFill, { width: `${Math.round(seats.filled * 100)}%` }]} />
+              <View style={[styles.barFill, { width: `${Math.round(seats.filled * 100)}%` }, (seats.tone === 'low' || seats.tone === 'full') && { backgroundColor: colors.coral }]} />
             </View>
-            <Text style={[styles.seats, seats.tone === 'full' && { color: colors.danger }, seats.tone === 'low' && { color: colors.warn }]}>
+            <Text style={[styles.seats, seats.tone === 'full' && { color: colors.danger }, seats.tone === 'low' && { color: colors.coral }]}>
               {seats.label}
               {item.waitlistCount ? ` · ${item.waitlistCount} on the waitlist` : ''}
             </Text>
