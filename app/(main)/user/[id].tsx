@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
+import { SkillChips } from '../../../src/ui/skill';
 import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
@@ -47,6 +48,7 @@ export default function UserScreen() {
               {counts.data?.followers ?? 0} followers · {counts.data?.following ?? 0} following
             </Text>
             <Text style={styles.meta}>{person.sports.map((sport) => SPORT_LABEL[sport]).join(' · ')}</Text>
+            <SkillChips skills={person.skills ?? {}} sports={person.sports} />
             {mine ? null : (
               <View style={styles.row}>
                 <Button
