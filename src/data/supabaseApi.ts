@@ -1,5 +1,6 @@
 import { courtProblem, daySlots, hoursLabel, slotKey, type CourtBooking } from '../domain/courts';
 import { planPush, type PushDecision } from '../domain/push';
+import { emptySummary, isKudosKind, kudosReasonText } from '../domain/kudos';
 import { validatePost } from '../domain/validate';
 import { addCartLine, swatchHex, type ColorVariant, type ShopFront } from '../domain/shop';
 import type {
@@ -539,6 +540,62 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       if (!data) return null;
       const [event] = await hydrateEvents([data as Row], myId);
       return event ?? null;
+    },
+    async kudosRoster(eventId) {
+      const [status, roster] = await Promise.all([
+        supabase.rpc('kudos_status', { p_event_id: eventId }),
+        supabase.rpc('kudos_roster', { p_event_id: eventId }),
+      ]);
+      if (status.error) fail(status.error, 'Could not load kudos.');
+      if (roster.error) fail(roster.error, 'Could not load kudos.');
+      const reason = kudosReasonText(typeof status.data === 'string' ? status.data : null);
+      return {
+        canGive: reason === null,
+        reason,
+        people: asRows(roster.data).map((row) => ({
+          userId: text(row, 'user_id'),
+          displayName: text(row, 'display_name'),
+          username: text(row, 'username'),
+          avatarColor: text(row, 'avatar_color') || '#BEE639',
+          given: (Array.isArray(row.given) ? row.given : []).filter(isKudosKind),
+        })),
+      };
+    },
+    async toggleKudos(eventId, receiverId, kind) {
+      const id = await userId();
+      const existing = await supabase
+        .from('kudos')
+        .select('kind')
+        .eq('event_id', eventId)
+        .eq('giver_id', id)
+        .eq('receiver_id', receiverId)
+        .eq('kind', kind)
+        .maybeSingle();
+      if (existing.error) fail(existing.error, 'Could not update kudos.');
+      if (existing.data) {
+        const { error } = await supabase.from('kudos').delete().eq('event_id', eventId).eq('giver_id', id).eq('receiver_id', receiverId).eq('kind', kind);
+        if (error) fail(error, 'Could not take that back.');
+        return false;
+      }
+      const { error } = await supabase.from('kudos').insert({ event_id: eventId, receiver_id: receiverId, kind });
+      if (error) fail(error, 'Could not give kudos. They may be closed for this session.');
+      return true;
+    },
+    async kudosSummary(personId) {
+      const { data, error } = await supabase.rpc('kudos_summary', { p_user_id: personId });
+      if (error) fail(error, 'Could not load kudos.');
+      const summary = emptySummary();
+      let givers = 0;
+      for (const row of asRows(data)) {
+        const kind = row.kind;
+        if (!isKudosKind(kind)) continue;
+        const total = Number(row.total) || 0;
+        summary.byKind[kind] = total;
+        summary.total += total;
+        givers = Math.max(givers, Number(row.givers) || 0);
+      }
+      summary.givers = givers;
+      return summary;
     },
     async listRsvps(eventId) {
       const { data, error } = await supabase.rpc('event_roster', { p_event_id: eventId });

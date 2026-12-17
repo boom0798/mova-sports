@@ -6,6 +6,7 @@ import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
 import { PostCard } from '../../../src/ui/cards';
+import { KudosSummaryCard } from '../../../src/ui/kudos';
 import { Avatar, Button, EmptyState, ErrorState, Field, LoadingState, Pill, Screen } from '../../../src/ui/components';
 import { colors, text, heading } from '../../../src/ui/theme';
 
@@ -17,6 +18,7 @@ export default function UserScreen() {
   const posts = useQuery(() => api.listPostsByAuthor(id), [id, epoch]);
   const following = useQuery(() => api.isFollowing(id), [id, epoch, user?.id]);
   const counts = useQuery(() => api.followerCount(id), [id, epoch]);
+  const kudos = useQuery(() => api.kudosSummary(id), [id, epoch]);
   const [note, setNote] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const person = profile.data;
@@ -43,6 +45,7 @@ export default function UserScreen() {
               </View>
             </View>
             <Text style={styles.body}>{person.bio}</Text>
+            {kudos.data ? <KudosSummaryCard summary={kudos.data} /> : null}
             <Text style={styles.meta}>
               {counts.data?.followers ?? 0} followers · {counts.data?.following ?? 0} following
             </Text>

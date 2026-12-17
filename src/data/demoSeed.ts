@@ -121,6 +121,14 @@ export interface DemoNote {
   createdAt: string;
 }
 
+export interface DemoKudos {
+  eventId: string;
+  giverId: string;
+  receiverId: string;
+  kind: import('../domain/kudos').KudosKind;
+  createdAt: string;
+}
+
 export interface DemoDb {
   version: 7;
   nonce: number;
@@ -155,6 +163,7 @@ export interface DemoDb {
   shop: import('./moneyDemo').ShopFront;
   venueBookings: import('./moneyDemo').DemoVenueBooking[];
   postJoins: { postId: string; userId: string }[];
+  kudos: DemoKudos[];
 }
 
 function person(input: {
@@ -1026,6 +1035,29 @@ export function buildDemo(now = new Date()): DemoDb {
     }
   }
 
+  // Sample kudos, all for sessions those players were checked in at.
+  const kudos: DemoKudos[] = [
+    ['past-pb-1', 'demo-maya', 'demo-paolo', 'on_time'],
+    ['past-pb-1', 'demo-maya', 'demo-paolo', 'good_sport'],
+    ['past-pb-1', 'demo-bea', 'demo-paolo', 'on_time'],
+    ['past-pb-2', 'demo-liza', 'demo-paolo', 'team_player'],
+    ['past-pb-2', 'demo-omar', 'demo-paolo', 'on_time'],
+    ['past-run-tg-1', 'demo-amina', 'demo-paolo', 'on_time'],
+    ['past-run-tg-1', 'demo-amina', 'demo-paolo', 'team_player'],
+    ['past-run-tg-2', 'demo-bea', 'demo-paolo', 'good_sport'],
+    ['past-bb-1', 'demo-carlo', 'demo-paolo', 'on_time'],
+    ['past-bb-1', 'demo-carlo', 'demo-paolo', 'good_sport'],
+    ['past-bb-2', 'demo-carlo', 'demo-paolo', 'on_time'],
+    ['past-pb-1', 'demo-liza', 'demo-maya', 'team_player'],
+    ['past-run-dv-1', 'demo-rico', 'demo-maya', 'on_time'],
+  ].map(([eventId, giverId, receiverId, kind]) => ({
+    eventId: eventId!,
+    giverId: giverId!,
+    receiverId: receiverId!,
+    kind: kind as DemoKudos['kind'],
+    createdAt: addDays(now, -6, 12, 0),
+  }));
+
   const reports: Report[] = [
     {
       id: 'rpt-spam',
@@ -1142,6 +1174,7 @@ export function buildDemo(now = new Date()): DemoDb {
       { postId: 'post-invite-run', userId: 'demo-paolo' },
       { postId: 'post-hike-joiners', userId: 'demo-amina' },
     ],
+    kudos,
   };
 }
 
