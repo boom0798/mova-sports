@@ -9,10 +9,11 @@ import { CITIES, SPORTS, type PartnerCard, type PartnerFilter, type PartnerSetti
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Avatar, Button, EmptyState, Icon, QueryStatus, Screen } from '../../src/ui/components';
+import { Banner } from '../../src/ui/banner';
 import { ChatSheet, type SheetOption } from '../../src/ui/chat';
 import { FadeIn, PressScale, tapFeedback } from '../../src/ui/motion';
 import { Chip, PartnerCardView, PartnerRadar, Toggle, whereLine } from '../../src/ui/partners';
-import { colors, heading, kicker, lift, radius, text } from '../../src/ui/theme';
+import { colors, heading, lift, radius, text } from '../../src/ui/theme';
 
 const REASON_LABEL: Record<(typeof REPORT_REASONS)[number], string> = {
   spam: 'Spam',
@@ -176,9 +177,11 @@ export default function FindPartners() {
     <Screen>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <FadeIn>
-          <Text style={kicker(colors.brand)}>Partners nearby</Text>
-          <Text style={styles.title}>Find someone to play with</Text>
-          <Text style={styles.lead}>Players near you who want a game. Invite one, and when you both say yes, a chat opens.</Text>
+          <Banner
+            kicker="Partners nearby"
+            title="Find someone to play with"
+            body="Players near you who want a game. Invite one, and when you both say yes, a chat opens."
+          />
         </FadeIn>
 
         <QueryStatus queries={[settings]} label="Loading your partner settings" />
@@ -510,8 +513,6 @@ function PartnerSheet({
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 16, paddingBottom: 64 },
   flex: { flex: 1 },
-  title: { ...heading(32), marginTop: 4 },
-  lead: { ...text(15, '400', colors.muted), lineHeight: 22, marginTop: 6 },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.lime },
   noticeText: { ...text(13, '600', colors.limeInk), flex: 1 },
   status: { backgroundColor: colors.bgRaised, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10, ...lift },

@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   dotWrap: { position: 'absolute', width: DOT, height: DOT },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, borderWidth: 3, borderColor: colors.bgRaised, backgroundColor: colors.bgRaised, alignItems: 'center', justifyContent: 'center', ...lift },
   dotSelected: { borderColor: colors.text },
-  dotInvite: { borderColor: colors.primary },
+  dotInvite: { borderColor: colors.orange },
   dotMatched: { borderColor: colors.brand },
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
