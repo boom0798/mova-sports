@@ -4,10 +4,12 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { distanceKmFromGpx } from '../../../src/domain/gpx';
 import { dateStrip, dayKey, weeklyStats } from '../../../src/domain/meetups';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
+import { badges, weeklyStreak } from '../../../src/domain/streaks';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Avatar, Button, QueryStatus, Screen, Wordmark } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
+import { BadgeGrid, StreakCard } from '../../../src/ui/streaks';
 import { colors, text, heading, kicker, lift } from '../../../src/ui/theme';
 
 export default function Profile() {
@@ -17,6 +19,7 @@ export default function Profile() {
   const posts = useQuery(() => api.listPosts({ city: 'all', sport: 'all', followingOnly: false }), [epoch, user?.id]);
   const gallery = useQuery(() => api.listGallery(), [epoch, user?.id]);
   const communities = useQuery(() => api.listCommunities({ city: 'all', sport: 'all' }), [epoch, user?.id]);
+  const mine = useQuery(() => (user ? api.listPostsByAuthor(user.id) : Promise.resolve([])), [user?.id, epoch]);
   const counts = useQuery(() => (user ? api.followerCount(user.id) : Promise.resolve({ followers: 0, following: 0 })), [user?.id, epoch]);
   const [distanceNote, setDistanceNote] = useState<string | null>(null);
   const [busyImport, setBusyImport] = useState(false);
@@ -51,6 +54,22 @@ export default function Profile() {
       .map((event) => ({ dayKey: dayKey(event.startsAt, event.timezone), userId: user.id, eventId: event.id })),
     activities: activityPosts.map((post) => ({ userId: user.id, createdAt: post.createdAt, distanceKm: post.distanceKm })),
   });
+  const attendedEvents = (past.data ?? []).filter((event) => event.myStatus === 'going');
+  const myActivities = (mine.data ?? []).filter((post) => post.kind === 'activity');
+  const peopleMet = attendedEvents.reduce((sum, event) => sum + Math.max(event.goingCount - 1, 0), 0);
+  const streak = weeklyStreak(
+    [...attendedEvents.map((event) => dayKey(event.startsAt, event.timezone)), ...myActivities.map((post) => dayKey(post.createdAt))],
+    new Date(),
+  );
+  const earnedList = badges({
+    sessionsAttended: attendedEvents.length,
+    sessionsHosted: new Set([...hosted, ...attendedEvents.filter((event) => event.hostId === user.id)].map((event) => event.id)).size,
+    totalKm: myActivities.reduce((sum, post) => sum + (post.distanceKm ?? 0), 0),
+    sports: [...attendedEvents.map((event) => event.sport), ...myActivities.map((post) => post.sport)],
+    peopleMet,
+    bestStreak: streak.best,
+  });
+  const earnedCount = earnedList.filter((badge) => badge.earned).length;
   const joined = user.createdAt ? new Date(user.createdAt).getFullYear() : '';
   const hasCover = Boolean(user.coverUrl);
 
@@ -152,21 +171,26 @@ export default function Profile() {
             <Button label="Open court dashboard" tone="soft" onPress={() => router.push('/(main)/owner')} />
           </View>
         ) : null}
-        <QueryStatus queries={[events, past, posts, gallery, communities, counts]} label="Loading your stats" />
+        <QueryStatus queries={[events, past, posts, mine, gallery, communities, counts]} label="Loading your stats" />
         <Text style={styles.section}>Summary</Text>
         <View style={styles.grid}>
           <Stat label="Meetups attended" value={String(attended)} />
           <Stat label="Meetups hosted" value={String(hosted.length)} />
           <Stat
             label="People met"
-            value={String(
-              (past.data ?? [])
-                .filter((event) => event.myStatus === 'going')
-                .reduce((sum, event) => sum + Math.max(event.goingCount - 1, 0), 0),
-            )}
+            value={String(peopleMet)}
           />
           <Stat label="Uploaded media" value={String(uploads)} />
         </View>
+        <Text style={styles.section}>Streak</Text>
+        <StreakCard streak={streak} />
+        <View style={styles.badgeHead}>
+          <Text style={styles.section}>Badges</Text>
+          <Text style={styles.badgeCount}>
+            {earnedCount} of {earnedList.length} earned
+          </Text>
+        </View>
+        <BadgeGrid items={earnedList} />
         <Text style={styles.section}>About</Text>
         <Text style={styles.about}>{user.bio || 'Add a short bio in Edit profile.'}</Text>
         <Text style={styles.meta}>
@@ -249,6 +273,8 @@ function SourceRow({ title, body, ready = false }: { title: string; body: string
 }
 
 const styles = StyleSheet.create({
+  badgeHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  badgeCount: { ...text(13, '700', colors.brand) },
   content: { padding: 16, paddingBottom: 120, gap: 10 },
   guest: { padding: 20, paddingBottom: 120, gap: 14 },
   guestLead: { ...text(16), lineHeight: 23 },
