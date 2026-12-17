@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { distanceKmFromGpx } from '../../../src/domain/gpx';
 import { dateStrip, dayKey, weeklyStats } from '../../../src/domain/meetups';
+import { collapseSeries } from '../../../src/domain/series';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
@@ -36,9 +37,9 @@ export default function Profile() {
   }
 
   const mineUpcoming = (events.data ?? []).filter((event) => event.hostId === user.id || event.myStatus === 'going');
-  const hosted = (events.data ?? []).filter((event) => event.hostId === user.id);
+  const hosted = collapseSeries((events.data ?? []).filter((event) => event.hostId === user.id));
   const chips = dateStrip(new Date(), 7);
-  const dotted = new Set(mineUpcoming.map((event) => dayKey(event.startsAt, event.timezone)));
+  const dotted = new Set(mineUpcoming.filter((event) => !event.dateTbd).map((event) => dayKey(event.startsAt, event.timezone)));
   const attended = (past.data ?? []).filter((event) => event.myStatus === 'going').length;
   const uploads = (gallery.data ?? []).filter((item) => item.ownerId === user.id).length;
   const activityPosts = (posts.data ?? []).filter((post) => post.kind === 'activity' && post.authorId === user.id);
@@ -182,9 +183,11 @@ export default function Profile() {
             </View>
           ))}
         </View>
-        {mineUpcoming.slice(0, 3).map((event) => (
+        {collapseSeries(mineUpcoming).slice(0, 3).map((event) => (
           <Text key={event.id} style={styles.session} onPress={() => router.push(`/(main)/event/${event.id}`)}>
             {event.title} · {SPORT_LABEL[event.sport]}
+            {event.seriesId ? ' · Weekly' : ''}
+            {event.dateTbd ? ' · Date TBD' : ''}
           </Text>
         ))}
         <Text style={styles.section}>Weekly stats</Text>
@@ -216,6 +219,8 @@ export default function Profile() {
         {hosted.map((event) => (
           <Text key={event.id} style={styles.session} onPress={() => router.push(`/(main)/event/${event.id}`)}>
             {event.title}
+            {event.seriesId ? ' · Weekly' : ''}
+            {event.dateTbd ? ' · Date TBD' : ''}
           </Text>
         ))}
         <View style={styles.row}>

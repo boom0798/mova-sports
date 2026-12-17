@@ -62,7 +62,14 @@ export interface MovaApi {
   listEvents(filter: { city: City | 'all'; sport: Sport | 'all'; when: 'upcoming' | 'past' }): Promise<EventItem[]>;
   getEvent(id: string): Promise<EventItem | null>;
   listRsvps(eventId: string): Promise<RsvpPerson[]>;
+  /** Creates one session, or one per week when input.repeatWeeks is above 1; returns the first. */
   createEvent(input: CreateEventInput): Promise<EventItem>;
+  /** Every session of a weekly series, week 1 first. */
+  listSeries(seriesId: string): Promise<EventItem[]>;
+  /** Host only. Adds `weeks` more weekly sessions after the last one (a series stays at most 26 weeks); returns the new sessions. */
+  extendSeries(seriesId: string, weeks: number): Promise<EventItem[]>;
+  /** Host only. Gives a TBD session its real start time, clears the TBD flag and tells everyone who joined. */
+  setEventDate(eventId: string, startsAt: string): Promise<EventItem>;
   rsvp(eventId: string): Promise<{ status: 'going' | 'waitlist' }>;
   cancelRsvp(eventId: string): Promise<void>;
   checkIn(eventId: string, token: string): Promise<{ already: boolean; name: string }>;

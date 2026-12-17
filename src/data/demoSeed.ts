@@ -1,4 +1,5 @@
 import { addDay, courtToday, slotStart } from '../domain/courts';
+import { tbdPlaceholder, weeklyStarts } from '../domain/series';
 import { addDays } from '../domain/time';
 import { emptyMoney } from './moneyDemo';
 import type { City, CommunityRole, Profile, ReactionKind, Report, Sport } from '../domain/types';
@@ -82,6 +83,9 @@ export interface DemoEvent {
   pricePhp?: number | null;
   pricingType?: 'free' | 'per_hour' | 'per_person' | 'entrance';
   durationMinutes?: number | null;
+  seriesId?: string | null;
+  seriesIndex?: number | null;
+  dateTbd?: boolean;
 }
 
 export interface DemoGallery {
@@ -880,6 +884,9 @@ export function buildDemo(now = new Date()): DemoDb {
     },
   ];
 
+  const recurring = recurringSeed(now);
+  events.push(...recurring.events);
+
   const goingIds = ['demo-maya', 'demo-liza', 'demo-nilo', 'demo-bea', 'demo-omar', 'demo-faith', 'demo-jen', 'demo-carlo'];
   const rsvps: RsvpRow[] = goingIds.map((userId, index) => ({
     eventId: 'evt-dink',
@@ -955,6 +962,8 @@ export function buildDemo(now = new Date()): DemoDb {
       updatedAt: addDays(now, -1, 8, 15),
     },
   );
+
+  rsvps.push(...recurring.rsvps);
 
   const attendance: DemoAttendance[] = [];
   const pastPlan: { sport: Sport; city: City; idPrefix: string; host: string; people: string[] }[] = [
@@ -1166,4 +1175,91 @@ function seedBookings(now: Date): DemoDb['venueBookings'] {
       status: 'confirmed' as const,
     };
   });
+}
+
+/** Ids of the weekly series and the date-to-be-decided session that Paolo hosts in the demo. */
+export const DEMO_SERIES_ID = 'series-paolo-hoops';
+export const DEMO_TBD_EVENT_ID = 'evt-tbd-coast-run';
+
+/**
+ * Paolo's Saturday hoops, eight weeks from the coming Saturday, and a long run
+ * whose date he has not picked yet. Kept apart so older saved demo data can get them too.
+ */
+export function recurringSeed(now: Date): { events: DemoEvent[]; rsvps: RsvpRow[] } {
+  const zone = 'Asia/Manila';
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short' }).format(now);
+  const index = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday);
+  const untilSaturday = ((6 - index + 7) % 7) || 7;
+  const starts = weeklyStarts(addDays(now, untilSaturday, 7, 0, zone), 8, zone);
+  const events: DemoEvent[] = starts.map((startsAt, week) => ({
+    id: `evt-hoops-week-${week + 1}`,
+    communityId: 'com-gym',
+    hostId: 'demo-paolo',
+    title: 'Saturday morning hoops',
+    sport: 'basketball',
+    city: 'tagum',
+    description: 'Every Saturday before the heat. Half-court games to eleven, winners stay on. Join one week or all of them.',
+    startsAt,
+    timezone: zone,
+    locationName: 'Tagum Open Gym',
+    address: 'Sample address, Apokon Road, Tagum',
+    lat: 7.449,
+    lng: 125.812,
+    capacity: 15,
+    createdAt: addDays(now, -6, 9, 0),
+    coverUrl: 'sample:ball',
+    skillLevel: 'all',
+    format: 'half court',
+    pricePhp: null,
+    durationMinutes: 120,
+    seriesId: DEMO_SERIES_ID,
+    seriesIndex: week + 1,
+    dateTbd: false,
+  }));
+  const targetMonday = addDays(now, 14, 12, 0, zone).slice(0, 10);
+  const monday = (() => {
+    const day = new Date(`${targetMonday}T00:00:00Z`);
+    const shift = (day.getUTCDay() + 6) % 7;
+    return new Date(day.getTime() - shift * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  })();
+  events.push({
+    id: DEMO_TBD_EVENT_ID,
+    communityId: 'com-tagum-run',
+    hostId: 'demo-paolo',
+    title: 'Coast road long run',
+    sport: 'running',
+    city: 'tagum',
+    description: 'About 15 km along the coast road at an easy pace. I will pick the day once I know who can come, so join to show you are in.',
+    startsAt: tbdPlaceholder(monday, zone),
+    timezone: zone,
+    locationName: 'Tagum City Plaza',
+    address: 'Tagum City Plaza, Tagum',
+    lat: 7.4475,
+    lng: 125.8078,
+    capacity: 20,
+    createdAt: addDays(now, -1, 20, 0),
+    coverUrl: 'sample:run',
+    skillLevel: 'intermediate',
+    format: 'long run',
+    pricePhp: null,
+    durationMinutes: 120,
+    seriesId: null,
+    seriesIndex: null,
+    dateTbd: true,
+  });
+  const rsvps: RsvpRow[] = [
+    ['evt-hoops-week-1', 'demo-carlo'],
+    ['evt-hoops-week-1', 'demo-migs'],
+    ['evt-hoops-week-2', 'demo-carlo'],
+    [DEMO_TBD_EVENT_ID, 'demo-bea'],
+    [DEMO_TBD_EVENT_ID, 'demo-amina'],
+  ].map(([eventId, userId], order) => ({
+    eventId: eventId!,
+    userId: userId!,
+    status: 'going' as const,
+    waitlistPosition: null,
+    token: `mova1.${eventId}.${userId}.seed`,
+    updatedAt: addDays(now, -1, 10, order),
+  }));
+  return { events, rsvps };
 }

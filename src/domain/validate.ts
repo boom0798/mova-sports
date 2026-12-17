@@ -1,4 +1,5 @@
 import { inviteProblem } from './feed';
+import { repeatProblem } from './series';
 import type { CreateEventInput, CreatePostInput } from './types';
 
 export function validatePost(input: CreatePostInput, now = new Date()): string | null {
@@ -16,6 +17,12 @@ export function validateEvent(input: CreateEventInput): string | null {
   }
   if (input.locationName.trim().length < 2) return 'Add a place name.';
   if (Number.isNaN(Date.parse(input.startsAt))) return 'The start time is not a valid date.';
+  const weeks = input.repeatWeeks ?? null;
+  if (weeks !== null && weeks !== 1) {
+    if (input.dateTbd) return 'A session with a date to be decided cannot repeat yet. Set the date first.';
+    const problem = repeatProblem(weeks);
+    if (problem) return problem;
+  }
   return null;
 }
 

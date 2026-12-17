@@ -130,6 +130,14 @@ export interface EventItem {
   myToken: string | null;
   communityName: string | null;
   saved: boolean;
+  /** Sessions made together as one weekly series share this id. */
+  seriesId: string | null;
+  /** 1 for the first week of a series. */
+  seriesIndex: number | null;
+  /** How many sessions the series has now. */
+  seriesCount: number | null;
+  /** True while the host has not picked a date. startsAt then holds a stand-in (end of the target week) that is never shown. */
+  dateTbd: boolean;
 }
 
 export interface GalleryItem {
@@ -237,6 +245,10 @@ export interface CreateEventInput {
   pricePhp?: number | null;
   pricingType?: import('./pricing').PricingType;
   durationMinutes?: number | null;
+  /** Make one session a week for this many weeks (1 to 12). Leave out for a single session. */
+  repeatWeeks?: number | null;
+  /** The date is still to be decided. startsAt is then the end of the target week (see tbdPlaceholder). */
+  dateTbd?: boolean;
 }
 
 export interface CreateCommunityInput {

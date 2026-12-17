@@ -16,6 +16,7 @@ import {
 } from '../domain/courts';
 import { isPlus, openPayment, quoteFor, sellTicket, settleDemoPayment } from './moneyDemo';
 import { evaluateCheckIn } from '../domain/tokens';
+import { EXTEND_WEEKS, checkInProblem, extendProblem, extensionStarts, sortUpcoming, weeklyStarts, whenLabel } from '../domain/series';
 import { validateEvent, validatePost, validateUsername } from '../domain/validate';
 import { canSeePost, canSeeProfile, filterFeed, isBlocked } from '../domain/visibility';
 import type {
@@ -40,7 +41,7 @@ import type {
   Sport,
 } from '../domain/types';
 import { MovaError, type MovaApi } from './api';
-import { buildDemo, type DemoDb, type DemoPost } from './demoSeed';
+import { buildDemo, recurringSeed, type DemoDb, type DemoEvent, type DemoPost } from './demoSeed';
 
 export interface DemoStorage {
   getItem(key: string): string | null;
@@ -179,7 +180,15 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       myToken: mine?.status === 'going' ? mine.token : null,
       communityName: community?.name ?? null,
       saved: Boolean(me && db.saves.some((row) => row.userId === me.id && row.eventId === event.id)),
+      seriesId: event.seriesId ?? null,
+      seriesIndex: event.seriesId ? event.seriesIndex ?? null : null,
+      seriesCount: event.seriesId ? db.events.filter((item) => item.seriesId === event.seriesId).length : null,
+      dateTbd: event.dateTbd === true,
     };
+  }
+
+  function seriesEvents(seriesId: string): DemoEvent[] {
+    return db.events.filter((item) => item.seriesId === seriesId).sort((a, b) => (a.seriesIndex ?? 0) - (b.seriesIndex ?? 0));
   }
 
   function notify(userId: string, type: string, title: string, body: string, key: string) {
@@ -566,15 +575,17 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
     async listEvents(filter) {
       const me = optionalSession();
       const now = Date.now();
-      return db.events
-        .filter((event) => filter.city === 'all' || event.city === filter.city)
-        .filter((event) => filter.sport === 'all' || event.sport === filter.sport)
-        .filter((event) => {
-          const upcoming = new Date(event.startsAt).getTime() >= now - 2 * 60 * 60 * 1000;
-          return filter.when === 'upcoming' ? upcoming : !upcoming;
-        })
-        .map((event) => decorateEvent(event, me))
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      // A session still waiting for a date counts as upcoming, after every dated one.
+      return sortUpcoming(
+        db.events
+          .filter((event) => filter.city === 'all' || event.city === filter.city)
+          .filter((event) => filter.sport === 'all' || event.sport === filter.sport)
+          .filter((event) => {
+            const upcoming = event.dateTbd === true || new Date(event.startsAt).getTime() >= now - 2 * 60 * 60 * 1000;
+            return filter.when === 'upcoming' ? upcoming : !upcoming;
+          })
+          .map((event) => decorateEvent(event, me)),
+      );
     },
     async getEvent(id) {
       const event = db.events.find((item) => item.id === id);
@@ -608,9 +619,11 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       if (input.communityId && !db.members.some((row) => row.communityId === input.communityId && row.userId === me.id)) {
         throw new MovaError('Join the community before hosting there.');
       }
+      const weeks = input.dateTbd ? 1 : Math.max(1, input.repeatWeeks ?? 1);
+      const starts = weeks > 1 ? weeklyStarts(input.startsAt, weeks, input.timezone) : [input.startsAt];
       db.nonce += 1;
-      const event = {
-        id: `evt-${db.nonce}`,
+      const seriesId = weeks > 1 ? `series-${db.nonce}` : null;
+      const base = {
         communityId: input.communityId,
         hostId: me.id,
         title: input.title.trim(),
@@ -631,8 +644,61 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
         pricePhp: input.pricePhp ?? null,
         pricingType: input.pricingType ?? 'free',
         durationMinutes: input.durationMinutes ?? null,
+        dateTbd: input.dateTbd === true,
       };
-      db.events.push(event);
+      const created: DemoEvent[] = starts.map((startsAt, index) => {
+        db.nonce += 1;
+        return { ...base, id: `evt-${db.nonce}`, startsAt, seriesId, seriesIndex: seriesId ? index + 1 : null };
+      });
+      db.events.push(...created);
+      persist();
+      return decorateEvent(created[0]!, me);
+    },
+    async listSeries(seriesId) {
+      const me = optionalSession();
+      return seriesEvents(seriesId).map((event) => decorateEvent(event, me));
+    },
+    async extendSeries(seriesId, weeks) {
+      const me = session();
+      const series = seriesEvents(seriesId);
+      const last = series[series.length - 1];
+      if (!last) throw new MovaError('That series is gone.');
+      if (last.hostId !== me.id) throw new MovaError('Only the host can add weeks to this series.');
+      const problem = extendProblem(series.length, weeks);
+      if (problem) throw new MovaError(problem);
+      const created: DemoEvent[] = extensionStarts(last.startsAt, weeks, last.timezone).map((startsAt, offset) => {
+        db.nonce += 1;
+        return {
+          ...last,
+          id: `evt-${db.nonce}`,
+          startsAt,
+          createdAt: new Date().toISOString(),
+          seriesIndex: (last.seriesIndex ?? series.length) + offset + 1,
+          dateTbd: false,
+        };
+      });
+      db.events.push(...created);
+      persist();
+      return created.map((event) => decorateEvent(event, me));
+    },
+    async setEventDate(eventId, startsAt) {
+      const me = session();
+      const event = db.events.find((item) => item.id === eventId);
+      if (!event) throw new MovaError('That session is gone.');
+      if (event.hostId !== me.id) throw new MovaError('Only the host can set the date.');
+      if (!event.dateTbd) throw new MovaError('This session already has a date.');
+      const when = Date.parse(startsAt);
+      if (Number.isNaN(when)) throw new MovaError('The start time is not a valid date.');
+      if (when < Date.now()) throw new MovaError('Pick a time that has not passed yet.');
+      event.startsAt = new Date(when).toISOString();
+      event.dateTbd = false;
+      const label = whenLabel({ startsAt: event.startsAt, timezone: event.timezone, dateTbd: false });
+      for (const row of db.rsvps) {
+        if (row.eventId !== eventId || row.userId === me.id) continue;
+        if (row.status !== 'going' && row.status !== 'waitlist') continue;
+        db.nonce += 1;
+        notify(row.userId, 'date_set', 'The date is set', `${event.title} is on ${label}.`, idempotencyKey('date_set', eventId, row.userId));
+      }
       persist();
       return decorateEvent(event, me);
     },
@@ -685,6 +751,9 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
     },
     async checkIn(eventId, token) {
       const me = session();
+      const event = db.events.find((item) => item.id === eventId);
+      const waiting = event ? checkInProblem({ dateTbd: event.dateTbd === true }) : null;
+      if (waiting) throw new MovaError(waiting);
       const row = db.rsvps.find((item) => item.token === token.trim() && item.eventId === eventId);
       const result = evaluateCheckIn({
         token,
@@ -1314,12 +1383,31 @@ function load(storage?: DemoStorage): DemoDb {
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as DemoDb;
-      if (parsed.version === 7 && Array.isArray(parsed.postJoins) && Array.isArray(parsed.profiles) && parsed.shop && Array.isArray(parsed.shopProducts)) return parsed;
+      if (parsed.version === 7 && Array.isArray(parsed.postJoins) && Array.isArray(parsed.profiles) && parsed.shop && Array.isArray(parsed.shopProducts)) return withRecurring(parsed);
     } catch {
       storage?.removeItem(STORAGE_KEY);
     }
   }
   return buildDemo();
+}
+
+/** Older saved demo data: default the series and TBD fields, and add the sample weekly series and TBD session if they are missing. */
+function withRecurring(db: DemoDb): DemoDb {
+  db.events = db.events.map((event) => ({
+    ...event,
+    seriesId: event.seriesId ?? null,
+    seriesIndex: event.seriesId ? event.seriesIndex ?? null : null,
+    dateTbd: event.dateTbd === true,
+  }));
+  const seed = recurringSeed(new Date());
+  const known = new Set(db.events.map((event) => event.id));
+  const missing = seed.events.filter((event) => !known.has(event.id));
+  if (missing.length > 0) {
+    const added = new Set(missing.map((event) => event.id));
+    db.events.push(...missing);
+    db.rsvps.push(...seed.rsvps.filter((row) => added.has(row.eventId)));
+  }
+  return db;
 }
 
 function byWhen(a: CourtBooking, b: CourtBooking): number {

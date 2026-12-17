@@ -1,6 +1,7 @@
 import { courtProblem, daySlots, hoursLabel, slotKey, type CourtBooking } from '../domain/courts';
 import { planPush, type PushDecision } from '../domain/push';
-import { validatePost } from '../domain/validate';
+import { sortUpcoming, weeklyStarts } from '../domain/series';
+import { validateEvent, validatePost } from '../domain/validate';
 import { addCartLine, swatchHex, type ColorVariant, type ShopFront } from '../domain/shop';
 import type {
   BoardRow,
@@ -522,11 +523,12 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       if (filter.city !== 'all') query = query.eq('city', filter.city);
       if (filter.sport !== 'all') query = query.eq('sport', filter.sport);
       const cutoff = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
-      query = filter.when === 'upcoming' ? query.gte('starts_at', cutoff) : query.lt('starts_at', cutoff);
+      // A session still waiting for a date counts as upcoming, after every dated one.
+      query = filter.when === 'upcoming' ? query.or(`starts_at.gte."${cutoff}",date_tbd.eq.true`) : query.lt('starts_at', cutoff).eq('date_tbd', false);
       const { data, error } = await query;
       if (error) fail(error, 'Could not load sessions.');
       const rows = asRows(data);
-      return hydrateEvents(rows, myId);
+      return sortUpcoming(await hydrateEvents(rows, myId));
     },
     async getEvent(id) {
       const myId = (await supabase.auth.getUser()).data.user?.id ?? null;
@@ -557,9 +559,12 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
     },
     async createEvent(input) {
       const id = await userId();
-      const { data, error } = await supabase
-        .from('events')
-        .insert({
+      const problem = validateEvent(input);
+      if (problem) throw new MovaError(problem);
+      const weeks = input.dateTbd ? 1 : Math.max(1, input.repeatWeeks ?? 1);
+      const starts = weeks > 1 ? weeklyStarts(input.startsAt, weeks, input.timezone) : [input.startsAt];
+      const seriesId = weeks > 1 ? newUuid() : null;
+      const base = {
           community_id: input.communityId,
           host_id: id,
           title: input.title.trim(),
@@ -577,14 +582,50 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
           skill_level: input.skillLevel ?? 'all',
           format: input.format ?? 'social',
           price_php: input.pricePhp ?? null,
+          pricing_type: input.pricingType ?? 'free',
           duration_minutes: input.durationMinutes ?? null,
-        })
-        .select('id')
-        .single();
-      if (error || !data) fail(error, 'Could not create the session.');
+          date_tbd: input.dateTbd === true,
+      };
+      // One insert for the whole series, so either every week is created or none is.
+      const { data, error } = await supabase
+        .from('events')
+        .insert(starts.map((startsAt, index) => ({ ...base, starts_at: startsAt, series_id: seriesId, series_index: seriesId ? index + 1 : null })))
+        .select('id, series_index');
+      const rows = asRows(data);
+      if (error || rows.length === 0) fail(error, 'Could not create the session.');
       onMutate?.();
-      const event = await api.getEvent(text(data as Row, 'id'));
+      const first = rows.find((row) => Number(row.series_index ?? 1) === 1) ?? rows[0]!;
+      const event = await api.getEvent(text(first, 'id'));
       if (!event) throw new MovaError('Session created but not readable yet.');
+      return event;
+    },
+    async listSeries(seriesId) {
+      const myId = (await supabase.auth.getUser()).data.user?.id ?? null;
+      const { data, error } = await supabase
+        .from('events')
+        .select('*, host:profiles!events_host_id_fkey ( id, display_name, username, avatar_color, is_demo, city ), community:communities ( name )')
+        .eq('series_id', seriesId)
+        .order('series_index', { ascending: true });
+      if (error) fail(error, 'Could not load the series.');
+      return hydrateEvents(asRows(data), myId);
+    },
+    async extendSeries(seriesId, weeks) {
+      const { data, error } = await supabase.rpc('extend_series', { p_series_id: seriesId, p_weeks: weeks });
+      if (error) fail(error, 'Could not add more weeks.');
+      onMutate?.();
+      // extend_series returns the ids of the new sessions.
+      const added = new Set((Array.isArray(data) ? (data as unknown[]) : []).map(String));
+      const series = await api.listSeries(seriesId);
+      return series.filter((event) => added.has(event.id));
+    },
+    async setEventDate(eventId, startsAt) {
+      const when = Date.parse(startsAt);
+      if (Number.isNaN(when)) throw new MovaError('The start time is not a valid date.');
+      const { error } = await supabase.rpc('set_event_date', { p_event_id: eventId, p_starts_at: new Date(when).toISOString() });
+      if (error) fail(error, 'Could not set the date.');
+      onMutate?.();
+      const event = await api.getEvent(eventId);
+      if (!event) throw new MovaError('That session is gone.');
       return event;
     },
     async rsvp(eventId) {
@@ -1135,8 +1176,18 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       : { data: [] };
     const countMap = new Map(asRows(counts).map((row) => [text(row, 'event_id'), row]));
     const mineMap = new Map(asRows(mine).map((row) => [text(row, 'event_id'), row]));
+    const seriesIds = [...new Set(rows.map((row) => text(row, 'series_id')).filter(Boolean))];
+    const { data: seriesRows } = seriesIds.length
+      ? await supabase.from('events').select('series_id').in('series_id', seriesIds)
+      : { data: [] };
+    const seriesCounts = new Map<string, number>();
+    for (const row of asRows(seriesRows)) {
+      const key = text(row, 'series_id');
+      seriesCounts.set(key, (seriesCounts.get(key) ?? 0) + 1);
+    }
     return rows.map((row) => {
       const id = text(row, 'id');
+      const seriesId = text(row, 'series_id') || null;
       const count = countMap.get(id);
       const my = mineMap.get(id);
       const community = (row.community as Row) ?? null;
@@ -1170,6 +1221,10 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
         myToken: status === 'going' && typeof my?.attendance_token === 'string' ? my.attendance_token : null,
         communityName: community ? text(community, 'name') : null,
         saved: false,
+        seriesId,
+        seriesIndex: seriesId && typeof row.series_index === 'number' ? row.series_index : null,
+        seriesCount: seriesId ? seriesCounts.get(seriesId) ?? null : null,
+        dateTbd: row.date_tbd === true,
       };
     });
   }
@@ -1196,4 +1251,16 @@ function decodeBase64(value: string): Uint8Array {
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   return bytes;
+}
+
+/** A random version 4 UUID for a new series id. Not a secret: the database only lets one host use a series id. */
+function newUuid(): string {
+  const bytes = new Uint8Array(16);
+  const cryptoApi = (globalThis as { crypto?: { getRandomValues?: (array: Uint8Array) => Uint8Array } }).crypto;
+  if (cryptoApi?.getRandomValues) cryptoApi.getRandomValues(bytes);
+  else for (let index = 0; index < 16; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

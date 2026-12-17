@@ -12,8 +12,10 @@ export function dateParts(iso: string, timeZone: string): { weekday: string; day
   };
 }
 
-/** True while a session is being played: from its start until its length (90 minutes if unknown) has passed. */
-export function isLive(event: Pick<EventItem, 'startsAt' | 'durationMinutes'>, now: Date = new Date()): boolean {
+/** True while a session is being played: from its start until its length (90 minutes if unknown) has passed. Never for a TBD session. */
+export function isLive(event: Pick<EventItem, 'startsAt' | 'durationMinutes'> & { dateTbd?: boolean }, now: Date = new Date()): boolean {
+  // A session still waiting for a date only has a stand-in start time.
+  if (event.dateTbd) return false;
   const start = new Date(event.startsAt).getTime();
   if (Number.isNaN(start)) return false;
   const end = start + (event.durationMinutes ?? 90) * 60_000;

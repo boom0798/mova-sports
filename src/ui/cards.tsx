@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CITY_LABEL, SPORT_LABEL } from '../domain/sports';
-import { formatWhen } from '../domain/time';
+import { whenLabel } from '../domain/series';
 import type { EventItem, Post, ReactionKind } from '../domain/types';
 import { Avatar, Card, Pill } from './components';
 import { colors, text } from './theme';
@@ -81,7 +81,7 @@ export function EventCard({ event, onPress }: { event: EventItem; onPress: () =>
       <View style={styles.row}>
         <View style={styles.flex}>
           <Text style={styles.name}>{event.title}</Text>
-          <Text style={styles.meta}>{formatWhen(event.startsAt, event.timezone)}</Text>
+          <Text style={styles.meta}>{whenLabel(event)}</Text>
         </View>
         <Pill label={SPORT_LABEL[event.sport]} />
       </View>
