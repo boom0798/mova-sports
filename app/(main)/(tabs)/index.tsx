@@ -15,7 +15,7 @@ import { FeedCard } from '../../../src/ui/feed';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { TicketCard } from '../../../src/ui/ticket';
 import { Banner } from '../../../src/ui/banner';
-import { colors, heading, text } from '../../../src/ui/theme';
+import { colors, heading, kicker, text } from '../../../src/ui/theme';
 
 const SPORT_OPTIONS = [{ value: 'all', label: 'All sports' }, ...SPORTS.map((item) => ({ value: item, label: SPORT_LABEL[item] }))];
 
@@ -115,7 +115,7 @@ export default function Home() {
               <Icon name="hand-left" size={22} color={colors.primaryInk} />
             </View>
             <View style={styles.grow}>
-              <Text style={styles.askKicker}>After the game</Text>
+              <Text style={styles.kudosKicker}>After the game</Text>
               <Text style={styles.kudosTitle} numberOfLines={1}>
                 How was {lastGame.title}?
               </Text>
@@ -216,6 +216,7 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  kudosKicker: { ...kicker(colors.brand) },
   kudosPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bgRaised, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14 },
   kudosIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   kudosTitle: { ...text(16, '800') },
