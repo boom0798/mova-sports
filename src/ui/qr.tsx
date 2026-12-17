@@ -1,41 +1,38 @@
 import QRCode from 'qrcode';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { colors, text } from './theme';
 
-export function AttendanceQr({ value }: { value: string }) {
-  let size = 0;
-  let modules: Uint8Array | null = null;
+const styles = StyleSheet.create({
+  fallback: { ...text(13), lineHeight: 18 },
+});
+
+/** A crisp QR drawn as one SVG path: dark squares on a light card, so door scanners read it in any light. */
+export function PassQr({ value, size = 188 }: { value: string; size?: number }) {
+  let count = 0;
+  let path = '';
   try {
     const qr = QRCode.create(value, { errorCorrectionLevel: 'M' });
-    size = qr.modules.size;
-    modules = qr.modules.data;
+    count = qr.modules.size;
+    const data = qr.modules.data;
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (data[row * count + col]) path += `M${col} ${row}h1v1h-1z`;
+      }
+    }
   } catch {
-    modules = null;
+    count = 0;
   }
-  if (!modules || size === 0) {
+  if (!count) {
     return (
-      <Text selectable style={styles.fallback} accessibilityLabel="Attendance code">
+      <Text selectable style={[styles.fallback, { color: colors.text }]} accessibilityLabel="Attendance code">
         {value}
       </Text>
     );
   }
-  const cell = 196 / size;
   return (
-    <View accessibilityLabel="Attendance QR code" style={styles.wrap}>
-      <View style={{ width: 196, height: 196, flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.bg }}>
-        {Array.from(modules).map((on, index) => (
-          <View key={index} style={{ width: cell, height: cell, backgroundColor: on ? colors.text : colors.bg }} />
-        ))}
-      </View>
-      <Text selectable style={styles.code}>
-        {value}
-      </Text>
-    </View>
+    <Svg width={size} height={size} viewBox={`0 0 ${count} ${count}`} accessibilityLabel="Attendance QR code">
+      <Path d={path} fill={colors.text} />
+    </Svg>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.bg, borderRadius: 16, padding: 12, alignItems: 'center', gap: 10 },
-  code: { ...text(12, '500', colors.bg), textAlign: 'center' },
-  fallback: { ...text(13), lineHeight: 18 },
-});
