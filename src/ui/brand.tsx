@@ -14,12 +14,13 @@ export function WaveMark({ width = 44, color = colors.brand }: { width?: number;
 }
 
 /** The horizontal lockup: lime wave, then MOVA in spaced capitals. */
-export function BrandLockup({ size = 'small' }: { size?: 'small' | 'large' }) {
+/** The wave mark and wordmark. Pass the lime as color on dark surfaces such as the share poster. */
+export function BrandLockup({ size = 'small', color = colors.brand }: { size?: 'small' | 'large'; color?: string }) {
   const large = size === 'large';
   return (
     <View accessible accessibilityRole="header" accessibilityLabel="MOVA" style={{ flexDirection: 'row', alignItems: 'center', gap: large ? 12 : 8 }}>
-      <WaveMark width={large ? 76 : 46} />
-      <Text style={{ fontFamily: sans, fontWeight: '600', fontSize: large ? 26 : 18, letterSpacing: large ? 6 : 4, color: colors.brand }}>MOVA</Text>
+      <WaveMark width={large ? 76 : 46} color={color} />
+      <Text style={{ fontFamily: sans, fontWeight: '600', fontSize: large ? 26 : 18, letterSpacing: large ? 6 : 4, color }}>MOVA</Text>
     </View>
   );
 }

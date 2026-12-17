@@ -34,6 +34,7 @@ export default function PostScreen() {
             onAuthor={() => router.push(`/(main)/user/${post.data!.authorId}`)}
             onCommunity={post.data.communityId ? () => router.push(`/(main)/community/${post.data!.communityId}`) : undefined}
             onCheer={() => requireAuth(() => void api.react(post.data!.id, 'heart').then(() => post.reload()))}
+            onShare={() => router.push(`/(main)/share/${post.data!.id}`)}
             onJoin={() =>
               requireAuth(() => {
                 setMessage(null);
