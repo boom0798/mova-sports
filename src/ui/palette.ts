@@ -1,6 +1,8 @@
 // MOVA's light theme: white cards on a soft off-white page, near-black text, and the brand lime (#BEE639) as the one bright accent.
 // Lime is too light to read as text on white, so it fills buttons, chips and highlights with dark text on top,
-// and a deeper green carries links, icons and small accent text. Gold and coral each keep one job.
+// and a deeper green carries links, icons and small accent text. Strava orange (#FC5200) fills banners so screens
+// feel warm and balanced; text on it is near-black, because white on that orange is too faint to read at small sizes.
+// Gold keeps one job.
 export const colors = {
   // Page, cards, and sunken fields. Sheets and bars float above on white with a soft shadow.
   bg: '#F4F5F1',
@@ -18,10 +20,17 @@ export const colors = {
   primaryInk: '#111311',
   // Deep green for accent text and icons on white (links, kickers, active tab icon).
   brand: '#3F6B0A',
-  // Coral: live games, the last spots in a session, and urgent alerts or errors. Nothing else.
-  coral: '#C2410C',
+  // Strava orange, for banners: big announcement cards and calls to act. Always near-black text and icons on it.
+  orange: '#FC5200',
+  orangeInk: '#111311',
+  orangeSoft: '#FFEDE3',
+  orangeLine: '#FFC9AD',
+  // A deeper shade of the same orange for text and icons on white or on the soft orange.
+  orangeText: '#B83C00',
+  // Coral is that deeper orange: live games, the last spots in a session, and urgent alerts or errors.
+  coral: '#B83C00',
   coralSoft: '#FEF1EC',
-  danger: '#C2410C',
+  danger: '#B83C00',
   // Gold: MOVA Plus, badges and streak milestones only, so it feels earned.
   gold: '#7D5F24',
   goldSoft: '#F7F0E1',
