@@ -1,0 +1,5 @@
+{ "email": "paolo_reyes@demo.mova.app", "pages": [
+  { "name": "1-home", "path": "/" },
+  { "name": "2-sessions", "path": "/events" },
+  { "name": "3-courts", "path": "/courts" }
+] }
