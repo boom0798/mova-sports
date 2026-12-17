@@ -1,0 +1,6 @@
+{ "email": "paolo_reyes@demo.mova.app", "pages": [
+  { "name": "1-partners", "path": "/partners" },
+  { "name": "2-radar", "path": "/partners", "role": "tab", "click": ["Radar"], "wait": 1800, "scroll": 470 },
+  { "name": "3-home-card", "path": "/", "scroll": 330 },
+  { "name": "4-matched", "path": "/partners", "click": ["Accept Migs"], "wait": 2000 }
+] }
