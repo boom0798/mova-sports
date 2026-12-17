@@ -1,0 +1,7 @@
+{"email":"maya_santos@demo.mova.app","pages":[
+ {"name":"1","path":"/","scroll":1200,"wait":2500},
+ {"name":"2","path":"/","scroll":1900,"wait":2500},
+ {"name":"3","path":"/","scroll":2600,"wait":2500},
+ {"name":"4","path":"/","scroll":3300,"wait":2500},
+ {"name":"5","path":"/","scroll":4000,"wait":2500}
+]}
