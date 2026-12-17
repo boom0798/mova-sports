@@ -60,7 +60,14 @@ export interface Post {
   mapLat: number | null;
   mapLng: number | null;
   inviteAt: string | null;
+  /** Where to meet on an invite (pick-up point, start zone, court). On other posts, an optional location. */
   invitePlace: string | null;
+  /** Where a hike or run goes: the trail or the route. */
+  inviteDestination: string | null;
+  /** Most people who can join an invite. Null means no limit. */
+  spotLimit: number | null;
+  /** Downpayment a player pays to secure a spot. MOVA keeps 10% of it. */
+  downpaymentPhp: number | null;
   joinCount: number;
   joined: boolean;
   communityName: string | null;
@@ -216,6 +223,9 @@ export interface CreatePostInput {
   mapLng?: number | null;
   inviteAt?: string | null;
   invitePlace?: string | null;
+  inviteDestination?: string | null;
+  spotLimit?: number | null;
+  downpaymentPhp?: number | null;
 }
 
 export interface CreateEventInput {

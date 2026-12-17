@@ -34,15 +34,21 @@ export default function PostScreen() {
             onAuthor={() => router.push(`/(main)/user/${post.data!.authorId}`)}
             onCommunity={post.data.communityId ? () => router.push(`/(main)/community/${post.data!.communityId}`) : undefined}
             onCheer={() => requireAuth(() => void api.react(post.data!.id, 'heart').then(() => post.reload()))}
-            onJoin={() =>
+            onJoin={(confirmPhp) =>
               requireAuth(() => {
                 setMessage(null);
                 void api
-                  .toggleJoinPost(post.data!.id)
+                  .toggleJoinPost(post.data!.id, confirmPhp)
                   .then((joined) => {
                     post.reload();
                     joiners.reload();
-                    setMessage(joined ? 'You are in. The host has been told you are coming.' : 'You left this invite.');
+                    setMessage(
+                      joined
+                        ? confirmPhp
+                          ? 'Your spot is secured. The host has been told you are coming.'
+                          : 'You are in. The host has been told you are coming.'
+                        : 'You left this invite.',
+                    );
                   })
                   .catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : 'Could not join.'));
               })

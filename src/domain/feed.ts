@@ -1,3 +1,5 @@
+import { spotSettingsProblem } from './invites';
+
 function mulberry(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -29,9 +31,12 @@ export function cityFeed<T extends { city: string }>(posts: readonly T[], city: 
   );
 }
 
-export function inviteProblem(input: { inviteAt?: string | null; invitePlace?: string | null }, now: Date): string | null {
+export function inviteProblem(
+  input: { inviteAt?: string | null; invitePlace?: string | null; spotLimit?: number | null; downpaymentPhp?: number | null },
+  now: Date,
+): string | null {
   if (!input.inviteAt || Number.isNaN(Date.parse(input.inviteAt))) return 'Pick when people should meet you.';
   if (new Date(input.inviteAt).getTime() < now.getTime()) return 'Pick a time that has not passed yet.';
   if (!input.invitePlace || input.invitePlace.trim().length < 2) return 'Say where to meet.';
-  return null;
+  return spotSettingsProblem(input);
 }

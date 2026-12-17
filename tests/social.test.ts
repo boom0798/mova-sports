@@ -3,6 +3,8 @@ import { createDemoApi, type DemoStorage } from '../src/data/demoStore';
 import { addDay, bookingProblem, courtProblem, courtToday, daySlots, hourLabel, hoursLabel, nextDays, slotKey, slotStart } from '../src/domain/courts';
 import { clampZoom, cropRect, panBy, previewLayout } from '../src/domain/crop';
 import { cityFeed, inviteProblem, shuffleSeeded } from '../src/domain/feed';
+import { downpaymentSplit } from '../src/domain/fees';
+import { destinationLabel, meetLabel, spots } from '../src/domain/invites';
 
 function memory(): DemoStorage {
   const bag = new Map<string, string>();
@@ -237,5 +239,66 @@ describe('demo: court owner account', () => {
     await api.signInDemo('demo-maya');
     await expect(api.payDemo(first.id, 'gcash')).rejects.toThrow(/already booked/);
     expect(await api.listMyBookings()).toHaveLength(0);
+  });
+});
+
+describe('demo: invite spots and downpayments', () => {
+  const when = () => new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString();
+
+  it('splits a downpayment 90/10 between the organizer and MOVA', () => {
+    expect(downpaymentSplit(200)).toEqual({ downpayment: 200, commission: 20, organizerGets: 180 });
+    expect(downpaymentSplit(150)).toEqual({ downpayment: 150, commission: 15, organizerGets: 135 });
+    expect(downpaymentSplit(55)).toEqual({ downpayment: 55, commission: 6, organizerGets: 49 });
+  });
+
+  it('labels the meeting place by sport and counts spots', () => {
+    expect(meetLabel('hiking')).toBe('Pick-up point');
+    expect(meetLabel('running')).toBe('Start zone');
+    expect(meetLabel('basketball')).toBe('Court');
+    expect(destinationLabel('hiking')).toBe('Trail');
+    expect(destinationLabel('zumba')).toBeNull();
+    expect(spots(15, 20)).toMatchObject({ label: '15/20 joined', left: 5, full: false });
+    expect(spots(20, 20)).toMatchObject({ left: 0, full: true });
+    expect(spots(3, null)).toMatchObject({ label: '3 joining', limit: null });
+  });
+
+  it('checks the organizer settings', async () => {
+    const api = createDemoApi(memory());
+    await api.signInDemo('demo-paolo');
+    const base = { city: 'tagum' as const, sport: 'hiking' as const, body: 'Ridge hike, shared ride.', communityId: null, mediaUrl: null, kind: 'invite' as const, inviteAt: when(), invitePlace: 'Terminal gate' };
+    await expect(api.createPost({ ...base, spotLimit: 1 })).rejects.toThrow(/Spot limit/);
+    await expect(api.createPost({ ...base, downpaymentPhp: 200 })).rejects.toThrow(/spot limit/);
+    await expect(api.createPost({ ...base, spotLimit: 10, downpaymentPhp: 5 })).rejects.toThrow(/downpayment/);
+    const post = await api.createPost({ ...base, spotLimit: 10, downpaymentPhp: 200, inviteDestination: 'Ridge trail' });
+    expect(post).toMatchObject({ spotLimit: 10, downpaymentPhp: 200, inviteDestination: 'Ridge trail' });
+  });
+
+  it('holds a paid spot only after the player confirms the downpayment, and stops at the limit', async () => {
+    const api = createDemoApi(memory());
+    await api.signInDemo('demo-paolo');
+    const post = await api.createPost({ city: 'tagum', sport: 'hiking', body: 'Two seats left in the van.', communityId: null, mediaUrl: null, kind: 'invite', inviteAt: when(), invitePlace: 'Terminal gate', spotLimit: 2, downpaymentPhp: 150 });
+
+    await api.signInDemo('demo-joy');
+    await expect(api.toggleJoinPost(post.id)).rejects.toThrow(/Confirm the ₱150 downpayment/);
+    await expect(api.toggleJoinPost(post.id, 100)).rejects.toThrow(/Confirm/);
+    expect(await api.toggleJoinPost(post.id, 150)).toBe(true);
+    await api.signInDemo('demo-bea');
+    expect(await api.toggleJoinPost(post.id, 150)).toBe(true);
+    await api.signInDemo('demo-migs');
+    await expect(api.toggleJoinPost(post.id, 150)).rejects.toThrow(/All 2 spots are taken/);
+    expect(await api.getPost(post.id)).toMatchObject({ joinCount: 2 });
+
+    await api.signInDemo('demo-bea');
+    expect(await api.toggleJoinPost(post.id)).toBe(false);
+    await api.signInDemo('demo-migs');
+    expect(await api.toggleJoinPost(post.id, 150)).toBe(true);
+  });
+
+  it('seeds the Tagum ridge hike with spots taken and a downpayment', async () => {
+    const api = createDemoApi(memory());
+    await api.signInDemo('demo-paolo');
+    expect(await api.getPost('post-hike-joiners')).toMatchObject({ spotLimit: 20, downpaymentPhp: 200, joinCount: 13 });
+    const free = await api.createPost({ city: 'tagum', sport: 'running', body: 'Easy loop this morning.', communityId: null, mediaUrl: null, kind: 'activity', invitePlace: 'Plaza loop' });
+    expect(free).toMatchObject({ invitePlace: 'Plaza loop', spotLimit: null, downpaymentPhp: null });
   });
 });

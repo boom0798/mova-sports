@@ -141,6 +141,9 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       mapLng: post.mapLng ?? null,
       inviteAt: post.inviteAt ?? null,
       invitePlace: post.invitePlace ?? null,
+      inviteDestination: post.inviteDestination ?? null,
+      spotLimit: post.spotLimit ?? null,
+      downpaymentPhp: post.downpaymentPhp ?? null,
       joinCount: db.postJoins.filter((row) => row.postId === post.id).length,
       joined: Boolean(me && db.postJoins.some((row) => row.postId === post.id && row.userId === me.id)),
       communityName: db.communities.find((item) => item.id === post.communityId)?.name ?? null,
@@ -404,13 +407,16 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
         mapLat: input.mapLat ?? null,
         mapLng: input.mapLng ?? null,
         inviteAt: input.kind === 'invite' ? input.inviteAt ?? null : null,
-        invitePlace: input.kind === 'invite' ? input.invitePlace?.trim() ?? null : null,
+        invitePlace: input.invitePlace?.trim() || null,
+        inviteDestination: input.kind === 'invite' ? input.inviteDestination?.trim() || null : null,
+        spotLimit: input.kind === 'invite' ? input.spotLimit ?? null : null,
+        downpaymentPhp: input.kind === 'invite' ? input.downpaymentPhp ?? null : null,
       };
       db.posts.unshift(post);
       persist();
       return decoratePost(post, me)!;
     },
-    async toggleJoinPost(postId) {
+    async toggleJoinPost(postId, confirmPhp) {
       const me = session();
       const post = db.posts.find((item) => item.id === postId);
       if (!post || post.moderationStatus !== 'visible' || post.kind !== 'invite') throw new MovaError('That invite is not available.');
@@ -423,7 +429,12 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
         return false;
       }
       if (post.inviteAt && new Date(post.inviteAt).getTime() < Date.now()) throw new MovaError('That meetup time has passed.');
-      db.postJoins.push({ postId, userId: me.id });
+      const taken = db.postJoins.filter((row) => row.postId === postId).length;
+      if (post.spotLimit && taken >= post.spotLimit) throw new MovaError(`All ${post.spotLimit} spots are taken.`);
+      const downpayment = post.downpaymentPhp ?? null;
+      if (downpayment && confirmPhp !== downpayment) throw new MovaError(`Confirm the ₱${downpayment.toLocaleString('en-PH')} downpayment to secure your spot.`);
+      // Demo only: no money moves. A real build would hold the spot only after the payment provider confirms the charge.
+      db.postJoins.push({ postId, userId: me.id, paidPhp: downpayment });
       db.nonce += 1;
       notify(post.authorId, 'invite', `${me.displayName} is joining you`, post.body.slice(0, 90), `invite:${postId}:${me.id}`);
       persist();

@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatWhen } from '../domain/time';
 import type { Post } from '../domain/types';
-import { Button } from './components';
 import { RemoteImage } from './meetups';
 import { colors, text, kicker, heading, lift } from './theme';
 import { PressScale } from './motion';
 import { PostCover, onPhoto } from './postCover';
+import { InviteJoin, PostDetails } from './inviteJoin';
 
 export function ago(iso: string): string {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -34,7 +34,7 @@ export function FeedCard({
   onAuthor?: () => void;
   onCommunity?: () => void;
   onCheer?: () => void;
-  onJoin?: () => void;
+  onJoin?: (confirmPhp?: number) => void;
 }) {
   const cheers = Object.values(post.reactions).reduce((sum, count) => sum + count, 0);
   const mine = post.authorId === viewerId;
@@ -72,6 +72,7 @@ export function FeedCard({
         </View>
       </View>
       <View style={styles.inner}>
+        <PostDetails post={post} />
         <Pressable accessibilityRole="button" accessibilityLabel={`Open post by ${post.author.displayName}`} onPress={onOpen} disabled={!onOpen}>
           <Text style={styles.body}>{post.body}</Text>
           {post.kind === 'activity' && (post.distanceKm || post.durationMinutes) ? (
@@ -83,26 +84,7 @@ export function FeedCard({
           ) : null}
           {post.media[0]?.url ? <RemoteImage url={post.media[0].url} style={styles.photo} label="Post photo" /> : null}
         </Pressable>
-        {post.kind === 'invite' ? (
-          <View style={styles.invite}>
-            <View style={styles.flex}>
-              {post.invitePlace ? <Text style={styles.inviteWhen}>{post.invitePlace}</Text> : null}
-              <Text style={styles.meta}>
-                {post.joinCount === 0 ? 'Be the first to join' : `${post.joinCount} joining`}
-                {post.joined ? ' · including you' : ''}
-              </Text>
-            </View>
-            {mine || past ? null : (
-              <Button
-                label={post.joined ? 'Joined' : 'Join'}
-                tone={post.joined ? 'soft' : 'lime'}
-                disabled={busy}
-                accessibilityLabel={post.joined ? `Leave ${post.author.displayName}'s invite` : `Join ${post.author.displayName}`}
-                onPress={() => onJoin?.()}
-              />
-            )}
-          </View>
-        ) : null}
+        {post.kind === 'invite' ? <InviteJoin post={post} mine={mine} past={past} busy={busy} onJoin={onJoin} /> : null}
         <View style={styles.foot}>
           <PressScale
             accessibilityRole="button"
@@ -159,15 +141,6 @@ const styles = StyleSheet.create({
   body: { ...text(15), lineHeight: 22 },
   stat: { ...text(13, '700', colors.link), marginTop: 6 },
   photo: { width: '100%', height: 210, borderRadius: 16, marginTop: 10 },
-  invite: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.lime,
-    borderRadius: 16,
-    padding: 14,
-  },
-  inviteWhen: { ...text(15, '700') },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   action: {
     flexDirection: 'row',
