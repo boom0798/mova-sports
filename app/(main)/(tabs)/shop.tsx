@@ -51,7 +51,7 @@ export default function Shop() {
             </View>
             <Headline value={front?.headline ?? 'MOVE FURTHER TOGETHER'} />
             <Text style={styles.subline}>{front?.subline}</Text>
-            <Button label="Shop now" tone="soft" onPress={() => { setCategory(null); setShowAll(false); }} />
+            <Button label="Shop now" tone="lime" onPress={() => { setCategory(null); setShowAll(false); }} />
           </View>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
@@ -168,22 +168,22 @@ function ProductCard({ product, onOpen }: { product: ShopProduct; onOpen: (id: s
 const styles = StyleSheet.create({
   content: { paddingBottom: 120 },
   promo: { ...text(12, '700', colors.primaryInk), backgroundColor: colors.primary, textAlign: 'center', paddingVertical: 8, paddingHorizontal: 12 },
-  hero: { height: 360, backgroundColor: colors.text, justifyContent: 'flex-end', overflow: 'hidden' },
+  hero: { height: 360, backgroundColor: colors.panel, justifyContent: 'flex-end', overflow: 'hidden' },
   heroImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
-  heroShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,12,8,0.55)' },
+  heroShade: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
   heroCopy: { padding: 16, gap: 8 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brand: { ...text(12, '700', colors.onDark), letterSpacing: 1.4 },
   headline: { fontFamily: shopDisplay, fontStyle: 'italic', fontWeight: '800', fontSize: 40, lineHeight: 40, color: colors.onDark },
-  headlineLime: { color: colors.brand },
+  headlineLime: { color: colors.primary },
   subline: { ...text(14, '500', colors.onDark), lineHeight: 20 },
   categories: { paddingHorizontal: 12, paddingVertical: 14, gap: 10 },
-  tile: { width: 148, height: 168, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.text, justifyContent: 'flex-end', padding: 10 },
+  tile: { width: 148, height: 168, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.panel, justifyContent: 'flex-end', padding: 10 },
   tileOn: { borderWidth: 2, borderColor: colors.brand },
   tileImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   tileShade: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.35)' },
   tileName: { ...text(13, '800', colors.onDark) },
-  tileShop: { ...text(12, '700', colors.brand) },
+  tileShop: { ...text(12, '700', colors.primary) },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 16, paddingBottom: 8 },
   kicker: { ...text(12, '700', colors.muted), letterSpacing: 0.6 },
   section: { fontFamily: shopDisplay, fontStyle: 'italic', fontWeight: '800', fontSize: 26, color: colors.text },

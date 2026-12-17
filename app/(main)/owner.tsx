@@ -9,7 +9,7 @@ import { SPORTS, type City, type Sport } from '../../src/domain/types';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, CitySwitch, EmptyState, ErrorState, Field, LoadingState, Screen, Select } from '../../src/ui/components';
-import { colors, text } from '../../src/ui/theme';
+import { colors, text, heading } from '../../src/ui/theme';
 
 const HOURS = Array.from({ length: 25 }, (_, hour) => ({ value: String(hour), label: hour === 24 ? '12:00 AM (midnight)' : hourLabel(hour) }));
 
@@ -307,11 +307,11 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 48 },
-  title: { ...text(26, '700') },
+  title: { ...heading(32) },
   lead: { ...text(14, '500', colors.muted), lineHeight: 20 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, backgroundColor: colors.bgSunken, borderRadius: 16, padding: 12, gap: 2 },
-  statValue: { ...text(22, '700') },
+  statValue: { ...heading(28) },
   statLabel: { ...text(12, '600', colors.muted) },
   card: { backgroundColor: colors.bgRaised, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 8 },
   section: { ...text(18, '700'), marginTop: 4 },
@@ -326,11 +326,11 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   slot: { width: '31%', minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bgRaised, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 4 },
   slotBooked: { backgroundColor: colors.lime, borderColor: colors.lime },
-  slotClosed: { backgroundColor: colors.primary, borderColor: colors.primary },
+  slotClosed: { backgroundColor: colors.off, borderColor: colors.offLine },
   slotPast: { backgroundColor: colors.off, borderColor: colors.offLine },
   slotTime: { ...text(14, '700') },
   slotNote: { ...text(12, '600', colors.link) },
-  slotTextClosed: { color: colors.onDark },
+  slotTextClosed: { color: colors.offText },
   slotTextPast: { color: colors.offText },
   booking: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.bgSunken, borderRadius: 16, padding: 12 },
   flex: { flex: 1, gap: 2 },

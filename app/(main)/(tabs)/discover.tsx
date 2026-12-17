@@ -2,13 +2,13 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { dateStrip, dayKey } from '../../../src/domain/meetups';
-import { priceLabel } from '../../../src/domain/pricing';
 import { SPORT_LABEL } from '../../../src/domain/sports';
 import { SPORTS, type Sport } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { EmptyState, QueryStatus, Screen, Select } from '../../../src/ui/components';
-import { colors, text } from '../../../src/ui/theme';
+import { TicketCard } from '../../../src/ui/ticket';
+import { colors, text, heading } from '../../../src/ui/theme';
 
 export default function Discover() {
   const { api, user, epoch, city, setCity } = useApp();
@@ -52,10 +52,7 @@ export default function Discover() {
         <Select label="Date" value={day} options={[{ value: 'any', label: 'Any day' }, ...days.map((chip) => ({ value: chip.key, label: chip.label }))]} onValue={setDay} />
         <Select label="Level" value={skill} options={['all', 'beginner', 'intermediate', 'competitive'].map((item) => ({ value: item, label: item === 'all' ? 'Any level' : item }))} onValue={setSkill} />
         {shown.map((event) => (
-          <Text key={event.id} style={styles.card} onPress={() => router.push(`/(main)/event/${event.id}`)}>
-            {event.title}{'\n'}
-            <Text style={styles.meta}>{priceLabel(event.pricePhp, event.pricingType)} · {event.locationName}</Text>
-          </Text>
+          <TicketCard key={event.id} event={event} onPress={() => router.push(`/(main)/event/${event.id}`)} />
         ))}
         <QueryStatus queries={[events]} label="Loading sessions" />
         {events.data && !events.error && shown.length === 0 ? (
@@ -71,7 +68,7 @@ export default function Discover() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, gap: 8 },
-  title: { ...text(28, '800') },
+  title: { ...heading(34) },
   demo: { ...text(12, '700', colors.muted) },
   card: { ...text(16, '700'), backgroundColor: colors.bgRaised, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 14 },
   meta: { ...text(13, '500', colors.muted) },

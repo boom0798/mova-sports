@@ -6,7 +6,7 @@ import { formatPrice } from '../../src/domain/meetups';
 import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, QueryStatus, Screen, Select } from '../../src/ui/components';
-import { colors, text } from '../../src/ui/theme';
+import { colors, text, heading } from '../../src/ui/theme';
 
 export default function Checkout() {
   const params = useLocalSearchParams<{ kind?: string; ref?: string; qty?: string; day?: string; hour?: string }>();
@@ -91,13 +91,13 @@ export default function Checkout() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, paddingBottom: 40 },
-  title: { ...text(28, '800') },
+  title: { ...heading(34) },
   banner: { backgroundColor: colors.lime, borderRadius: 14, padding: 12 },
   bannerText: { ...text(14, '700', colors.limeInk), lineHeight: 20 },
   label: { ...text(16, '700') },
   slot: { backgroundColor: colors.bgSunken, borderRadius: 14, padding: 12, gap: 4 },
   line: { ...text(16) },
-  total: { ...text(22, '800') },
+  total: { ...heading(28) },
   note: { ...text(13, '500', colors.muted), lineHeight: 18 },
   message: { ...text(14, '700', colors.link) },
 });

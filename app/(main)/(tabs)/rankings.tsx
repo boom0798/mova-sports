@@ -6,7 +6,7 @@ import type { Sport } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Avatar, CitySwitch, EmptyState, ErrorState, LoadingState, Screen, SportChips } from '../../../src/ui/components';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading } from '../../../src/ui/theme';
 
 export default function Rankings() {
   const { api, city, setCity, epoch } = useApp();
@@ -55,9 +55,9 @@ export default function Rankings() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 32 },
-  title: { ...text(28, '700') },
+  title: { ...heading(34) },
   lead: { ...text(15, '600') },
-  note: { backgroundColor: colors.text, borderRadius: 12, padding: 12, gap: 8 },
+  note: { backgroundColor: colors.bgSunken, borderRadius: 16, padding: 14, gap: 8, borderWidth: 1, borderColor: colors.line },
   noteText: { ...text(13, '500', colors.text), lineHeight: 19 },
   list: { gap: 10 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },

@@ -3,10 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { cityFeed } from '../../../src/domain/feed';
-import { spotsLeft } from '../../../src/domain/meetups';
-import { priceLabel } from '../../../src/domain/pricing';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
-import { formatWhen } from '../../../src/domain/time';
 import { SPORTS, type Sport } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
@@ -14,7 +11,9 @@ import { useQuery } from '../../../src/state/useQuery';
 import { Button, CitySwitch, EmptyState, ErrorState, LoadingState, Screen, Select, Wordmark } from '../../../src/ui/components';
 import { FeedCard } from '../../../src/ui/feed';
 import { RemoteImage } from '../../../src/ui/meetups';
-import { colors, text } from '../../../src/ui/theme';
+import { TicketCard } from '../../../src/ui/ticket';
+import { Banner } from '../../../src/ui/banner';
+import { colors, heading, text } from '../../../src/ui/theme';
 
 const SPORT_OPTIONS = [{ value: 'all', label: 'All sports' }, ...SPORTS.map((item) => ({ value: item, label: SPORT_LABEL[item] }))];
 
@@ -89,18 +88,18 @@ export default function Home() {
 
         <CitySwitch city={city} onChange={setCity} />
 
-        <View style={styles.ask}>
-          <Text style={styles.askTitle}>Looking for people to move with?</Text>
-          <Text style={styles.askBody}>Ask for company on a short run, or tell {CITY_LABEL[city]} your group has room for joiners.</Text>
-          <View style={styles.askRow}>
-            <View style={styles.grow}>
-              <Button label="Invite people" onPress={() => requireAuth(() => router.push('/(main)/create?kind=invite'))} />
-            </View>
-            <View style={styles.grow}>
-              <Button label="Host an event" tone="soft" onPress={() => requireAuth(() => router.push('/(main)/create?kind=event'))} />
-            </View>
+        <Banner
+          kicker="Move together"
+          title="Looking for people to move with?"
+          body={`Ask for company on a short run, or tell ${CITY_LABEL[city]} your group has room for joiners.`}
+        >
+          <View style={styles.grow}>
+            <Button label="Invite people" tone="dark" onPress={() => requireAuth(() => router.push('/(main)/create?kind=invite'))} />
           </View>
-        </View>
+          <View style={styles.grow}>
+            <Button label="Host an event" tone="outline" onPress={() => requireAuth(() => router.push('/(main)/create?kind=event'))} />
+          </View>
+        </Banner>
 
         <View style={styles.panel}>
           <View style={styles.sectionHead}>
@@ -118,37 +117,9 @@ export default function Home() {
             </Text>
           ) : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
-            {upcoming.map((event) => {
-              const open = spotsLeft(event.capacity, event.goingCount);
-              const status =
-                event.myStatus === 'going'
-                  ? "You're going"
-                  : event.myStatus === 'waitlist'
-                    ? "You're on the waitlist"
-                    : open === 0
-                      ? 'Full · join waitlist'
-                      : `${open} ${open === 1 ? 'spot' : 'spots'} left`;
-              return (
-                <Pressable
-                  key={event.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${event.title}, ${formatWhen(event.startsAt, event.timezone)}`}
-                  onPress={() => router.push(`/(main)/event/${event.id}`)}
-                  style={styles.event}
-                >
-                  <RemoteImage url={event.coverUrl} style={styles.eventPhoto} label={`${event.title} photo`} />
-                  <Text style={styles.eventSport}>{SPORT_LABEL[event.sport]}</Text>
-                  <View style={styles.eventBody}>
-                    <Text style={styles.eventTitle} numberOfLines={2}>{event.title}</Text>
-                    <Text style={styles.eventWhen}>{formatWhen(event.startsAt, event.timezone)}</Text>
-                    <Text style={styles.meta} numberOfLines={1}>{event.locationName}</Text>
-                    <Text style={styles.meta} numberOfLines={1}>
-                      {priceLabel(event.pricePhp, event.pricingType)} · {status}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
+            {upcoming.map((event) => (
+              <TicketCard key={event.id} compact event={event} onPress={() => router.push(`/(main)/event/${event.id}`)} />
+            ))}
           </ScrollView>
         </View>
 
@@ -225,21 +196,17 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   demo: { ...text(12, '700', colors.muted), borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken },
+  bell: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgRaised, borderWidth: 1, borderColor: colors.line },
   badge: { position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { ...text(12, '800', colors.primaryInk) },
-  ask: { backgroundColor: colors.primary, borderRadius: 22, padding: 16, gap: 8 },
-  askTitle: { ...text(19, '700', colors.onDark) },
-  askBody: { ...text(14, '400', colors.onDarkMuted), lineHeight: 20 },
-  askRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   grow: { flex: 1 },
-  panel: { backgroundColor: colors.bgSunken, borderRadius: 22, padding: 14, gap: 10 },
+  panel: { gap: 12 },
   block: { gap: 10 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  section: { ...text(19, '700') },
+  section: { ...heading(26) },
   link: { ...text(14, '700', colors.link), paddingVertical: 6 },
   empty: { ...text(14, '500', colors.muted), lineHeight: 20 },
-  rail: { gap: 12, paddingRight: 4 },
+  rail: { gap: 14, paddingRight: 4, paddingVertical: 6 },
   event: { width: 226, backgroundColor: colors.bgRaised, borderRadius: 18, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   eventPhoto: { width: '100%', height: 128 },
   eventSport: { ...text(12, '700', colors.text), position: 'absolute', top: 10, left: 10, backgroundColor: colors.lime, borderRadius: 999, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 3 },
@@ -247,7 +214,7 @@ const styles = StyleSheet.create({
   eventTitle: { ...text(16, '700'), lineHeight: 21 },
   eventWhen: { ...text(13, '700', colors.link) },
   meta: { ...text(13, '500', colors.muted), lineHeight: 18 },
-  club: { width: 200, backgroundColor: colors.bgRaised, borderRadius: 18, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  club: { width: 210, backgroundColor: colors.bgRaised, borderRadius: 22, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   clubPhoto: { width: '100%', height: 84 },
   clubBody: { paddingHorizontal: 12, paddingTop: 10, gap: 3 },
   clubJoin: { padding: 12, paddingTop: 8 },

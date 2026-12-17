@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
-import { EventCard } from '../../../src/ui/cards';
+import { Banner } from '../../../src/ui/banner';
+import { TicketCard } from '../../../src/ui/ticket';
 import { CitySwitch, EmptyState, ErrorState, IconButton, LoadingState, Screen, SportChips } from '../../../src/ui/components';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading } from '../../../src/ui/theme';
 
 export default function Events() {
   const { api, city, setCity, sport, setSport, epoch, user } = useApp();
@@ -22,6 +23,13 @@ export default function Events() {
         </View>
         <Text style={styles.lead}>Times are shown in each session’s timezone. Capacity is real — a full list goes to the waitlist.</Text>
         <CitySwitch city={city} onChange={setCity} />
+        <Banner
+          size="compact"
+          icon="megaphone-outline"
+          title="Got a game in mind?"
+          body="Host it, and players nearby can join."
+          onPress={() => router.push('/(main)/create')}
+        />
         <SportChips sport={sport} onChange={setSport} />
         {events.loading && !events.data ? <LoadingState label="Loading sessions" /> : null}
         {events.error ? <ErrorState message={events.error} onRetry={events.reload} /> : null}
@@ -30,7 +38,7 @@ export default function Events() {
         ) : null}
         <View style={styles.list}>
           {events.data?.map((event) => (
-            <EventCard key={event.id} event={event} onPress={() => router.push(`/(main)/event/${event.id}`)} />
+            <TicketCard key={event.id} event={event} onPress={() => router.push(`/(main)/event/${event.id}`)} />
           ))}
         </View>
       </ScrollView>
@@ -41,7 +49,7 @@ export default function Events() {
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 32 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { ...text(28, '700') },
+  title: { ...heading(34) },
   lead: { ...text(14, '400', colors.muted), lineHeight: 20 },
   list: { gap: 12 },
 });

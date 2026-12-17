@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { hourLabel, hoursLabel, nextDays } from '../../../src/domain/courts';
 import { priceLabel } from '../../../src/domain/pricing';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
@@ -8,9 +9,10 @@ import type { Sport } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
-import { Button, EmptyState, ErrorState, LoadingState, Screen, Select } from '../../../src/ui/components';
+import { Button, EmptyState, ErrorState, Icon, LoadingState, Screen, Select } from '../../../src/ui/components';
+import { PressScale } from '../../../src/ui/motion';
 import { RemoteImage } from '../../../src/ui/meetups';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading, glow, kicker } from '../../../src/ui/theme';
 
 export default function CourtScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -54,8 +56,12 @@ export default function CourtScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
-        <RemoteImage url={venue.coverUrl} style={styles.photo} label={`${venue.name} photo`} />
-        <Text style={styles.title}>{venue.name.replace('[DEMO] ', '')}</Text>
+        <View style={styles.hero}>
+          <RemoteImage url={venue.coverUrl} style={StyleSheet.absoluteFillObject} label={`${venue.name} photo`} />
+          <LinearGradient colors={['rgba(244,245,241,0)', 'rgba(244,245,241,0.6)', colors.bg]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFillObject} />
+          <Text style={styles.heroKicker}>Book a court</Text>
+          <Text style={styles.title}>{venue.name.replace('[DEMO] ', '')}</Text>
+        </View>
         <Text style={styles.meta}>
           {CITY_LABEL[venue.city]} · {venue.sports.map((item) => SPORT_LABEL[item as Sport] ?? item).join(' · ')}
         </Text>
@@ -63,15 +69,28 @@ export default function CourtScreen() {
         {venue.address ? <Text style={styles.meta}>{venue.address}</Text> : null}
         {venue.blurb ? <Text style={styles.blurb}>{venue.blurb}</Text> : null}
 
-        <Select
-          label="Day"
-          value={day}
-          options={days}
-          onValue={(next) => {
-            setDay(next);
-            setHour(null);
-          }}
-        />
+        <Text style={styles.section}>Day</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+          {days.map((option) => {
+            const on = option.value === day;
+            return (
+              <PressScale
+                key={option.value}
+                accessibilityRole="button"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected: on }}
+                haptic="select"
+                onPress={() => {
+                  setDay(option.value);
+                  setHour(null);
+                }}
+                style={[styles.day, on && styles.dayOn]}
+              >
+                <Text style={[styles.dayText, on && styles.dayTextOn]}>{option.label}</Text>
+              </PressScale>
+            );
+          })}
+        </ScrollView>
         <Select
           label={hourly ? 'How many hours' : 'How many people'}
           value={qty}
@@ -92,8 +111,9 @@ export default function CourtScreen() {
             const on = hour === slot.hour;
             const note = slot.state === 'booked' ? 'Booked' : slot.state === 'closed' ? 'Closed' : slot.state === 'past' ? 'Passed' : ok ? 'Open' : 'Too short';
             return (
-              <Pressable
+              <PressScale
                 key={slot.hour}
+                haptic="select"
                 accessibilityRole="button"
                 accessibilityLabel={`${slot.label}, ${note}`}
                 accessibilityState={{ selected: on, disabled: !ok }}
@@ -103,17 +123,20 @@ export default function CourtScreen() {
               >
                 <Text style={[styles.slotTime, !ok && styles.slotTextOff, on && styles.slotTextOn]}>{slot.label}</Text>
                 <Text style={[styles.slotNote, !ok && styles.slotTextOff, on && styles.slotTextOn]}>{note}</Text>
-              </Pressable>
+              </PressScale>
             );
           })}
         </View>
 
         <View style={styles.summary}>
-          <Text style={styles.summaryText}>
+          <View style={styles.summaryRow}>
+            <Icon name={chosenOk ? 'checkmark-circle' : 'time-outline'} size={20} color={chosenOk ? colors.brand : colors.muted} />
+            <Text style={styles.summaryText}>
             {chosenOk && hour !== null
               ? `${days.find((item) => item.value === day)?.label ?? day} · ${hourLabel(hour)} – ${hourLabel(hour + length)}`
               : 'Pick an open start time to continue.'}
-          </Text>
+            </Text>
+          </View>
           <Button
             label="Continue to payment"
             disabled={!chosenOk}
@@ -129,19 +152,26 @@ export default function CourtScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 10, paddingBottom: 48 },
-  photo: { width: '100%', height: 180, borderRadius: 20 },
-  title: { ...text(24, '700') },
+  hero: { height: 260, marginHorizontal: -16, marginTop: -16, paddingHorizontal: 16, paddingBottom: 6, justifyContent: 'flex-end', gap: 4, backgroundColor: colors.photoBg, overflow: 'hidden' },
+  heroKicker: { ...kicker(colors.brand) },
+  title: { ...heading(38) },
+  days: { gap: 8, paddingVertical: 4 },
+  day: { borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bgRaised, paddingHorizontal: 14, paddingVertical: 12 },
+  dayOn: { backgroundColor: colors.primary, borderColor: colors.primary, ...glow },
+  dayText: { ...text(14, '700') },
+  dayTextOn: { color: colors.primaryInk },
   meta: { ...text(14, '500', colors.muted), lineHeight: 20 },
   blurb: { ...text(14), lineHeight: 20 },
-  section: { ...text(18, '700'), marginTop: 4 },
+  section: { ...heading(22), marginTop: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  slot: { width: '31%', minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bgRaised, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  slot: { width: '31%', minHeight: 60, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bgRaised, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
   slotOff: { backgroundColor: colors.off, borderColor: colors.offLine },
-  slotOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  slotOn: { backgroundColor: colors.primary, borderColor: colors.primary, ...glow },
   slotTime: { ...text(14, '700') },
   slotNote: { ...text(12, '600', colors.link) },
   slotTextOff: { color: colors.offText },
-  slotTextOn: { color: colors.onDark },
-  summary: { backgroundColor: colors.bgSunken, borderRadius: 18, padding: 14, gap: 10, marginTop: 6 },
-  summaryText: { ...text(15, '700') },
+  slotTextOn: { color: colors.primaryInk },
+  summary: { backgroundColor: colors.lime, borderRadius: 22, padding: 16, gap: 12, marginTop: 8 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  summaryText: { ...text(15, '700'), flex: 1 },
 });

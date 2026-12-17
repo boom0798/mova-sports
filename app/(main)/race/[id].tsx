@@ -5,7 +5,7 @@ import { formatPrice } from '../../../src/domain/meetups';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Button, EmptyState, QueryStatus, Screen, Select } from '../../../src/ui/components';
-import { colors, text } from '../../../src/ui/theme';
+import { colors, text, heading } from '../../../src/ui/theme';
 
 export default function RaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -58,7 +58,7 @@ export default function RaceScreen() {
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 40 },
   kicker: { ...text(12, '700', colors.muted) },
-  title: { ...text(26, '800') },
-  price: { ...text(22, '800') },
+  title: { ...heading(32) },
+  price: { ...heading(28) },
   note: { ...text(14, '500', colors.muted) },
 });

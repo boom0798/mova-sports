@@ -5,7 +5,8 @@ import { formatWhen } from '../domain/time';
 import type { Post } from '../domain/types';
 import { Avatar, Button } from './components';
 import { RemoteImage } from './meetups';
-import { colors, text } from './theme';
+import { colors, text, kicker, lift } from './theme';
+import { PressScale } from './motion';
 
 export function ago(iso: string): string {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -94,16 +95,17 @@ export function FeedCard({
         </View>
       ) : null}
       <View style={styles.foot}>
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel={`Cheer, ${cheers}`}
           accessibilityState={{ selected: Boolean(post.myReaction) }}
           onPress={onCheer}
+          scaleTo={0.8}
           style={styles.action}
         >
-          <Ionicons name={post.myReaction ? 'heart' : 'heart-outline'} size={18} color={post.myReaction ? colors.link : colors.muted} />
-          <Text style={styles.actionText}>{cheers}</Text>
-        </Pressable>
+          <Ionicons name={post.myReaction ? 'heart' : 'heart-outline'} size={20} color={post.myReaction ? colors.brand : colors.muted} />
+          <Text style={[styles.actionText, post.myReaction ? styles.actionOn : null]}>{cheers}</Text>
+        </PressScale>
         <Pressable accessibilityRole="button" accessibilityLabel={`Comments, ${post.commentCount}`} onPress={onOpen} style={styles.action}>
           <Ionicons name="chatbubble-outline" size={17} color={colors.muted} />
           <Text style={styles.actionText}>{post.commentCount}</Text>
@@ -119,21 +121,22 @@ export function FeedCard({
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.bgRaised, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10 },
+  card: { backgroundColor: colors.bgRaised, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 12, ...lift },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1, gap: 2 },
   name: { ...text(15, '700') },
   meta: { ...text(13, '500', colors.muted), lineHeight: 18 },
   club: { ...text(13, '700', colors.link) },
-  sport: { ...text(12, '700', colors.text), backgroundColor: colors.lime, borderRadius: 999, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 3 },
+  sport: { ...text(12, '800', colors.limeInk), backgroundColor: colors.lime, borderRadius: 999, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 3 },
   body: { ...text(15), lineHeight: 22 },
   stat: { ...text(13, '700', colors.link), marginTop: 6 },
-  photo: { width: '100%', height: 190, borderRadius: 14, marginTop: 10 },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.bgSunken, borderRadius: 14, padding: 12 },
-  inviteKicker: { ...text(12, '700', colors.link), letterSpacing: 0.3 },
+  photo: { width: '100%', height: 210, borderRadius: 16, marginTop: 10 },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.lime, borderRadius: 16, padding: 14 },
+  inviteKicker: { ...kicker(colors.brand) },
   inviteWhen: { ...text(15, '700') },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4 },
-  actionText: { ...text(13, '600', colors.muted) },
+  actionText: { ...text(13, '700', colors.muted) },
+  actionOn: { color: colors.brand },
   view: { ...text(13, '700', colors.link), marginLeft: 'auto' },
 });
