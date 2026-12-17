@@ -45,6 +45,8 @@ export interface Profile {
   isSteward: boolean;
   accountType: AccountType;
   deletedAt: string | null;
+  /** Self-rated level per sport. Players set it themselves; MOVA never rates anyone. */
+  skills: Partial<Record<Sport, Exclude<SkillLevel, 'all'>>>;
 }
 
 export interface Post {
@@ -296,6 +298,7 @@ export interface ProfilePatch {
   coverUrl?: string | null;
   homeLat?: number | null;
   homeLng?: number | null;
+  skills?: Partial<Record<Sport, Exclude<SkillLevel, 'all'>>>;
 }
 
 export interface SignUpInput {
@@ -305,4 +308,61 @@ export interface SignUpInput {
   username: string;
   city: City;
   accountType?: AccountType;
+}
+
+/** What a partner card shows about another player in the viewer's eyes. */
+export type PartnerInviteState = 'none' | 'sent' | 'received' | 'matched' | 'declined';
+
+/** My own partner-matching settings. Only I can read them; the area never reaches anyone else. */
+export interface PartnerSettings {
+  looking: boolean;
+  city: City;
+  /** An area code from src/domain/areas.ts, or null before I pick one. */
+  area: string | null;
+  sports: Sport[];
+  note: string;
+  updatedAt: string | null;
+  /** When I can next pick a new area, or null if I can now. Changing area is limited so nobody can work out where others are. */
+  areaLockedUntil: string | null;
+}
+
+export type PartnerSettingsInput = Omit<PartnerSettings, 'updatedAt' | 'areaLockedUntil'>;
+
+export interface PartnerFilter {
+  sport: Sport | 'all';
+  fitsMyLevel: boolean;
+  /** Within this many km, by the rounded distance. */
+  maxKm: number;
+}
+
+/** Public fields of a player who is looking for partners. Never an area or coordinates. */
+export interface PartnerPerson {
+  id: string;
+  displayName: string;
+  username: string;
+  avatarColor: string;
+  avatarUrl: string | null;
+  city: City;
+  /** The sports they are looking for partners in. */
+  sports: Sport[];
+  skills: Partial<Record<Sport, Exclude<SkillLevel, 'all'>>>;
+  note: string;
+}
+
+export interface PartnerCard extends PartnerPerson {
+  /** Rounded distance between area centres: 0 means under 1 km. */
+  km: number;
+  distanceLabel: string;
+  /** Radar ring, 0 is the closest. */
+  band: number;
+  /** Degrees on the radar, from a hash of the two ids. Not a real direction. */
+  angle: number;
+  invite: PartnerInviteState;
+}
+
+export interface PartnerInvite {
+  person: PartnerPerson;
+  /** Rounded distance label, or null when either of us has no area set. */
+  distanceLabel: string | null;
+  createdAt: string;
 }

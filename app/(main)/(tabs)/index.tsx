@@ -120,6 +120,16 @@ export default function Home() {
           </View>
         </Banner>
 
+        <Banner
+          tone="soft"
+          size="compact"
+          icon="radio-outline"
+          title="Find a partner"
+          body="Players nearby who want a game. They see a rough distance, never where you are."
+          accessibilityLabel="Find a partner. See players nearby who want a game."
+          onPress={() => requireAuth(() => router.push('/(main)/partners'))}
+        />
+
         <View style={styles.panel}>
           <View style={styles.sectionHead}>
             <Text style={styles.section}>Upcoming in {CITY_LABEL[city]}</Text>

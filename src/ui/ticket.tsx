@@ -10,7 +10,7 @@ import { PressScale } from './motion';
 import { colors, heading, kicker, lift, text } from './theme';
 
 /** An event as a ticket: photo on top, a lime date stub, and how full it is. */
-export function TicketCard({ event, onPress, compact = false }: { event: EventItem; onPress: () => void; compact?: boolean }) {
+export function TicketCard({ event, onPress, compact = false, levelTag }: { event: EventItem; onPress: () => void; compact?: boolean; levelTag?: string | null }) {
   const when = dateParts(event.startsAt, event.timezone);
   const seats = seatStatus(event);
   const price = priceLabel(event.pricePhp, event.pricingType);
@@ -20,7 +20,7 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
   return (
     <PressScale
       accessibilityRole="button"
-      accessibilityLabel={`${live ? 'Live now, ' : ''}${event.title}, ${when.weekday} ${when.day} ${when.month} at ${when.time}, ${event.locationName}, ${price}, ${seats.label}`}
+      accessibilityLabel={`${live ? 'Live now, ' : ''}${event.title}${levelTag ? `, ${levelTag}` : ''}, ${when.weekday} ${when.day} ${when.month} at ${when.time}, ${event.locationName}, ${price}, ${seats.label}`}
       onPress={onPress}
       style={[styles.card, compact && styles.compact]}
     >
@@ -38,6 +38,11 @@ export function TicketCard({ event, onPress, compact = false }: { event: EventIt
             <View style={styles.glass}>
               <Text style={styles.glassText}>{SPORT_LABEL[event.sport]}</Text>
             </View>
+            {levelTag ? (
+              <View style={[styles.glass, styles.levelPill]}>
+                <Text style={[styles.glassText, styles.levelText]}>{levelTag}</Text>
+              </View>
+            ) : null}
           </View>
           <View style={[styles.glass, price === 'Free' ? styles.free : null]}>
             <Text style={[styles.glassText, price === 'Free' ? styles.freeText : null]}>{price}</Text>
@@ -87,7 +92,9 @@ const styles = StyleSheet.create({
   hero: { height: 176, justifyContent: 'space-between', padding: 14, backgroundColor: colors.photoBg, overflow: 'hidden' },
   heroCompact: { height: 148 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  heroTags: { flexDirection: 'row', gap: 6 },
+  heroTags: { flexDirection: 'row', gap: 6, flexShrink: 1 },
+  levelPill: { borderColor: colors.brand },
+  levelText: { color: colors.brand },
   glass: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(10, 11, 10, 0.6)', borderColor: 'rgba(242,240,234,0.14)', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   live: { backgroundColor: colors.coralSoft, borderColor: colors.coral },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.coral },

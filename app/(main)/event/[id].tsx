@@ -13,6 +13,7 @@ import { dateParts, isLive, seatStatus } from '../../../src/domain/ticket';
 import { Avatar, Button, EmptyState, ErrorState, Icon, LoadingState, Pill, Screen } from '../../../src/ui/components';
 import { PressScale } from '../../../src/ui/motion';
 import { RemoteImage } from '../../../src/ui/meetups';
+import { FitNote } from '../../../src/ui/skill';
 import { AttendanceQr } from '../../../src/ui/qr';
 import { colors, text, heading, kicker, lift } from '../../../src/ui/theme';
 
@@ -77,6 +78,7 @@ export default function EventScreen() {
               {seats.label}
               {item.waitlistCount ? ` · ${item.waitlistCount} on the waitlist` : ''}
             </Text>
+            <FitNote eventLevel={item.skillLevel} mine={user?.skills?.[item.sport]} />
             <Text style={styles.body}>{item.description}</Text>
             <View style={styles.place}>
               <View style={styles.placeIcon}>

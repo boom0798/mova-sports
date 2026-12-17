@@ -28,6 +28,7 @@ export default function MainLayout() {
       <Stack.Screen name="inbox" options={{ title: 'Inbox' }} />
       <Stack.Screen name="chats" options={{ title: 'Messages' }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
+      <Stack.Screen name="partners" options={{ title: 'Find partners' }} />
       <Stack.Screen name="create" options={{ title: 'Create', presentation: 'modal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
       <Stack.Screen name="community/new" options={{ title: 'New community' }} />

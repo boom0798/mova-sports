@@ -17,6 +17,7 @@ import type { ChatMessage, ChatThread } from '../../../src/domain/types';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Avatar, EmptyState, ErrorState, Icon, LoadingState, Screen } from '../../../src/ui/components';
+import { Banner } from '../../../src/ui/banner';
 import { ChatMark, ChatSheet, type SheetOption } from '../../../src/ui/chat';
 import { PressScale, tapFeedback } from '../../../src/ui/motion';
 import { colors, kicker, radius, text } from '../../../src/ui/theme';
@@ -228,16 +229,17 @@ export default function ChatScreen() {
               ) : null}
               {canChat && messages === null && !loadError ? <LoadingState label="Loading messages" rows={2} /> : null}
               {canChat && loadError && messages === null ? <ErrorState message={loadError} onRetry={() => void load()} /> : null}
-              {canChat && messages && messages.length === 0 ? (
+              {canChat && messages && messages.length === 0 && chat.kind === 'direct' ? (
+                <View style={styles.match}>
+                  <Banner kicker="It's a match" icon="hand-right" title={`You and ${chat.title.split(' ')[0]} matched`} body="Say hello and plan a game." />
+                </View>
+              ) : null}
+              {canChat && messages && messages.length === 0 && chat.kind !== 'direct' ? (
                 <View style={styles.start}>
                   <ChatMark chat={chat} size={64} />
                   <Text style={styles.startTitle}>{chat.title}</Text>
                   <Text style={styles.startBody}>
-                    {chat.kind === 'direct'
-                      ? 'You matched. Say hello and plan a game.'
-                      : chat.kind === 'event'
-                        ? 'Only the host and players who are going can read this chat.'
-                        : 'Only group members can read this chat.'}
+                    {chat.kind === 'event' ? 'Only the host and players who are going can read this chat.' : 'Only group members can read this chat.'}
                   </Text>
                 </View>
               ) : null}
@@ -506,6 +508,7 @@ const styles = StyleSheet.create({
   bannerIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
   bannerTitle: { ...text(15, '700') },
   bannerBody: { ...text(14, '400', colors.muted), lineHeight: 20, marginTop: 2 },
+  match: { paddingVertical: 24 },
   start: { alignItems: 'center', gap: 8, paddingVertical: 40, paddingHorizontal: 24 },
   startTitle: { ...text(18, '800'), textAlign: 'center' },
   startBody: { ...text(14, '400', colors.muted), textAlign: 'center', lineHeight: 20 },

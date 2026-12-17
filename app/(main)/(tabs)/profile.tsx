@@ -8,6 +8,7 @@ import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Avatar, Button, QueryStatus, Screen, Wordmark } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
+import { SkillChips } from '../../../src/ui/skill';
 import { colors, text, heading, kicker, lift } from '../../../src/ui/theme';
 
 export default function Profile() {
@@ -144,6 +145,7 @@ export default function Profile() {
           <Button label="Edit profile" tone="ghost" onPress={() => router.push('/(main)/settings')} />
           <Button label="Change photo" tone="ghost" onPress={() => router.push('/(main)/media?kind=avatar')} />
           <Button label="My bookings" tone="ghost" onPress={() => router.push('/(main)/(tabs)/courts')} />
+          <Button label="Find partners" icon="radio-outline" tone="soft" onPress={() => router.push('/(main)/partners')} />
         </View>
         {user.accountType === 'court_owner' ? (
           <View style={styles.owner}>
@@ -172,6 +174,17 @@ export default function Profile() {
         <Text style={styles.meta}>
           {user.showCity ? CITY_LABEL[user.city] : 'City hidden'} · {user.sports.map((sport) => SPORT_LABEL[sport]).join(' · ') || 'No sports yet'}
         </Text>
+        <View style={styles.levelHead}>
+          <Text style={styles.section}>Your level</Text>
+          <Text style={styles.levelEdit} accessibilityRole="link" onPress={() => router.push('/(main)/settings')}>
+            {Object.keys(user.skills ?? {}).length ? 'Edit' : 'Set it'}
+          </Text>
+        </View>
+        {Object.keys(user.skills ?? {}).length ? (
+          <SkillChips skills={user.skills} sports={user.sports} />
+        ) : (
+          <Text style={styles.meta}>Rate yourself per sport so hosts and players can find a fair game.</Text>
+        )}
         <Text style={styles.section}>Coming up</Text>
         <View style={styles.week}>
           {chips.map((chip) => (
@@ -249,6 +262,8 @@ function SourceRow({ title, body, ready = false }: { title: string; body: string
 }
 
 const styles = StyleSheet.create({
+  levelHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  levelEdit: { ...text(14, '800', colors.brand), marginBottom: 2 },
   content: { padding: 16, paddingBottom: 120, gap: 10 },
   guest: { padding: 20, paddingBottom: 120, gap: 14 },
   guestLead: { ...text(16), lineHeight: 23 },
