@@ -1,0 +1,7 @@
+{"email":"paolo_reyes@demo.mova.app","pages":[
+ {"name":"1-hike","path":"/post/post-hike-joiners","wait":2500},
+ {"name":"2-hike-confirm","path":"/post/post-hike-joiners","click":["Join Joy"],"wait":2000,"scroll":260},
+ {"name":"3-hike-secured","path":"/post/post-hike-joiners","click":["Join Joy","Pay ₱200 and join"],"wait":2500,"scroll":260},
+ {"name":"4-run","path":"/post/post-invite-run","wait":2500},
+ {"name":"5-create","path":"/create?kind=invite","wait":2500,"scroll":420}
+]}
