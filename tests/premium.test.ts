@@ -34,8 +34,24 @@ describe('light theme', () => {
     ['ink on gold', colors.goldInk, colors.gold],
     ['coral on cards', colors.coral, colors.bgRaised],
     ['coral on its soft panel', colors.coral, colors.coralSoft],
+    ['ink on the orange banner', colors.orangeInk, colors.orange],
+    ['orange text on cards', colors.orangeText, colors.bgRaised],
+    ['orange text on the soft orange', colors.orangeText, colors.orangeSoft],
+    ['text on the soft orange', colors.text, colors.orangeSoft],
+    ['muted text on the soft orange', colors.muted, colors.orangeSoft],
+    ['white on the dark button', colors.onDark, colors.panel],
   ])('%s is readable (4.5:1)', (_, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('uses Strava orange for banners, with dark text because white is too faint on it', () => {
+    expect(colors.orange).toBe('#FC5200');
+    expect(contrast(colors.onDark, colors.orange)).toBeLessThan(4.5);
+    expect(contrast(colors.orangeInk, colors.orange)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps coral as the deeper shade of the same orange', () => {
+    expect(colors.coral).toBe(colors.orangeText);
   });
 
   it('field borders stand out from cards (3:1)', () => {
