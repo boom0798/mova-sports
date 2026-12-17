@@ -344,6 +344,12 @@ export function buildDemo(now = new Date()): DemoDb {
   profiles[0]!.homeLng = 125.6081;
   profiles[1]!.avatarUrl = 'sample:paolo';
   profiles[1]!.coverUrl = 'sample:run';
+  // Sample covers so feed posts show the poster's banner. Some players keep none, to show the fallback.
+  profiles[2]!.coverUrl = 'sample:dance';
+  profiles[3]!.coverUrl = 'sample:hike';
+  profiles[6]!.coverUrl = 'sample:court';
+  profiles[8]!.coverUrl = 'sample:ball';
+  profiles[13]!.coverUrl = 'sample:court';
   profiles[1]!.homeLat = 7.4475;
   profiles[1]!.homeLng = 125.8078;
 
