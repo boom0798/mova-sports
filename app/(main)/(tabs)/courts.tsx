@@ -9,6 +9,7 @@ import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Button, CitySwitch, EmptyState, ErrorState, LoadingState, Screen, Select } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
+import { Banner } from '../../../src/ui/banner';
 import { colors, text, heading } from '../../../src/ui/theme';
 
 const SPORT_OPTIONS = [{ value: 'all', label: 'Any sport' }, ...SPORTS.map((item) => ({ value: item, label: SPORT_LABEL[item] }))];
@@ -33,7 +34,6 @@ export default function Courts() {
         <View style={styles.head}>
           <Text style={styles.title}>Courts nearby</Text>
         </View>
-        <Text style={styles.lead}>Pick a court, choose a day and an open hour, and pay to hold it.</Text>
 
         {owner ? (
           <View style={styles.owner}>
@@ -42,6 +42,14 @@ export default function Courts() {
             <Button label="Open court dashboard" tone="soft" onPress={() => router.push('/(main)/owner')} />
           </View>
         ) : null}
+
+        <Banner
+          tone="soft"
+          size="compact"
+          icon="tennisball-outline"
+          title="Book a court in minutes"
+          body="Pick a court, choose a day and an open hour, and pay to hold it."
+        />
 
         <CitySwitch city={city} onChange={setCity} />
         <Select label="Sport" value={sport} options={SPORT_OPTIONS} onValue={(next) => setSport(next as Sport | 'all')} />
@@ -117,7 +125,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { ...heading(32) },
   demo: { ...text(12, '700', colors.muted), borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  lead: { ...text(14, '500', colors.muted), lineHeight: 20, marginTop: -8 },
   owner: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.panelLine, borderRadius: 20, padding: 16, gap: 8 },
   ownerTitle: { ...heading(24, colors.onDark) },
   ownerBody: { ...text(14, '400', colors.onDarkMuted), lineHeight: 20 },

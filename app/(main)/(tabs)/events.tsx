@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { collapseSeries } from '../../../src/domain/series';
 import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
+import { Banner } from '../../../src/ui/banner';
 import { TicketCard } from '../../../src/ui/ticket';
 import { CitySwitch, EmptyState, ErrorState, IconButton, LoadingState, Screen, SportChips } from '../../../src/ui/components';
 import { colors, text, heading } from '../../../src/ui/theme';
@@ -23,6 +24,13 @@ export default function Events() {
         </View>
         <Text style={styles.lead}>Times are shown in each session’s timezone. Capacity is real — a full list goes to the waitlist.</Text>
         <CitySwitch city={city} onChange={setCity} />
+        <Banner
+          size="compact"
+          icon="megaphone-outline"
+          title="Got a game in mind?"
+          body="Host it, and players nearby can join."
+          onPress={() => router.push('/(main)/create')}
+        />
         <SportChips sport={sport} onChange={setSport} />
         {events.loading && !events.data ? <LoadingState label="Loading sessions" /> : null}
         {events.error ? <ErrorState message={events.error} onRetry={events.reload} /> : null}
