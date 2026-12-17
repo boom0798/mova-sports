@@ -13,8 +13,8 @@ import { Button, CitySwitch, EmptyState, ErrorState, LoadingState, Screen, Selec
 import { FeedCard } from '../../../src/ui/feed';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { TicketCard } from '../../../src/ui/ticket';
-import { WaveMark } from '../../../src/ui/brand';
-import { colors, heading, kicker, text } from '../../../src/ui/theme';
+import { Banner } from '../../../src/ui/banner';
+import { colors, heading, text } from '../../../src/ui/theme';
 
 const SPORT_OPTIONS = [{ value: 'all', label: 'All sports' }, ...SPORTS.map((item) => ({ value: item, label: SPORT_LABEL[item] }))];
 
@@ -107,22 +107,18 @@ export default function Home() {
 
         <CitySwitch city={city} onChange={setCity} />
 
-        <View style={styles.ask}>
-          <View style={styles.askMark} pointerEvents="none">
-            <WaveMark width={260} color="rgba(190, 230, 57, 0.14)" />
+        <Banner
+          kicker="Move together"
+          title="Looking for people to move with?"
+          body={`Ask for company on a short run, or tell ${CITY_LABEL[city]} your group has room for joiners.`}
+        >
+          <View style={styles.grow}>
+            <Button label="Invite people" tone="dark" onPress={() => requireAuth(() => router.push('/(main)/create?kind=invite'))} />
           </View>
-          <Text style={styles.askKicker}>Move together</Text>
-          <Text style={styles.askTitle}>Looking for people to move with?</Text>
-          <Text style={styles.askBody}>Ask for company on a short run, or tell {CITY_LABEL[city]} your group has room for joiners.</Text>
-          <View style={styles.askRow}>
-            <View style={styles.grow}>
-              <Button label="Invite people" onPress={() => requireAuth(() => router.push('/(main)/create?kind=invite'))} />
-            </View>
-            <View style={styles.grow}>
-              <Button label="Host an event" tone="soft" onPress={() => requireAuth(() => router.push('/(main)/create?kind=event'))} />
-            </View>
+          <View style={styles.grow}>
+            <Button label="Host an event" tone="outline" onPress={() => requireAuth(() => router.push('/(main)/create?kind=event'))} />
           </View>
-        </View>
+        </Banner>
 
         <View style={styles.panel}>
           <View style={styles.sectionHead}>
@@ -223,12 +219,6 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { ...text(12, '800', colors.primaryInk) },
   dot: { position: 'absolute', top: 9, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.bgRaised },
-  ask: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.panelLine, borderRadius: 24, padding: 18, gap: 10, overflow: 'hidden' },
-  askTitle: { ...heading(32, colors.onDark) },
-  askKicker: { ...kicker(colors.primary) },
-  askMark: { position: 'absolute', right: -40, bottom: -6 },
-  askBody: { ...text(14, '400', colors.onDarkMuted), lineHeight: 20 },
-  askRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   grow: { flex: 1 },
   panel: { gap: 12 },
   block: { gap: 10 },
