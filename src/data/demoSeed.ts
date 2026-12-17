@@ -349,6 +349,7 @@ export function buildDemo(now = new Date()): DemoDb {
   profiles[3]!.coverUrl = 'sample:hike';
   profiles[6]!.coverUrl = 'sample:court';
   profiles[8]!.coverUrl = 'sample:ball';
+  profiles[12]!.coverUrl = 'sample:park';
   profiles[13]!.coverUrl = 'sample:court';
   profiles[1]!.homeLat = 7.4475;
   profiles[1]!.homeLng = 125.8078;
