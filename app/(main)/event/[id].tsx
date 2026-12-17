@@ -94,12 +94,12 @@ export default function EventScreen() {
               {item.waitlistCount ? ` · ${item.waitlistCount} on the waitlist` : ''}
             </Text>
             {item.dateTbd ? (
-              <View style={styles.panel}>
+              <View style={[styles.panel, styles.panelTbd]}>
                 <View style={styles.panelHead}>
-                  <Icon name="calendar-clear-outline" size={18} color={colors.brand} />
+                  <Icon name="calendar-clear-outline" size={18} color={colors.orangeText} />
                   <Text style={styles.panelTitle}>{TBD_LONG}</Text>
                 </View>
-                <Text style={styles.panelBody}>
+                <Text style={[styles.panelBody, styles.panelBodyTbd]}>
                   {isHost
                     ? `You are aiming for the ${targetWeekLabel(item.startsAt, item.timezone).replace('Week', 'week')}. People who join are showing interest. Set the date when you know it, and everyone who joined gets a notice.`
                     : `${item.host.displayName.split(' ')[0]} is aiming for the ${targetWeekLabel(item.startsAt, item.timezone).replace('Week', 'week')}. Join to show you are interested. You will get a notice when the date is set.`}
@@ -320,6 +320,9 @@ const styles = StyleSheet.create({
   name: { ...text(14, '600') },
   qrBlock: { gap: 8 },
   panel: { backgroundColor: colors.lime, borderRadius: 18, padding: 14, gap: 10 },
+  // A session still waiting on its date gets the soft orange, so it reads as open rather than settled.
+  panelTbd: { backgroundColor: colors.orangeSoft, borderWidth: 1, borderColor: colors.orangeLine },
+  panelBodyTbd: { color: colors.muted },
   panelHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   panelKicker: { ...kicker(colors.limeInk) },
   panelTitle: { ...text(16, '800', colors.text) },
