@@ -26,6 +26,7 @@ export default function EventScreen() {
   const [busy, setBusy] = useState(false);
   const item = event.data;
   const canManage = Boolean(item && user && (item.hostId === user.id || user.isSteward));
+  const inChat = Boolean(item && user && (item.hostId === user.id || item.myStatus === 'going'));
 
   function act(run: () => Promise<unknown>) {
     setBusy(true);
@@ -121,6 +122,21 @@ export default function EventScreen() {
                 />
               )}
               {canManage ? <Button label="Check in" tone="ghost" onPress={() => router.push(`/(main)/check-in/${item.id}`)} /> : null}
+              {inChat ? (
+                <Button
+                  label="Session chat"
+                  icon="chatbubbles-outline"
+                  tone="soft"
+                  disabled={busy}
+                  onPress={() => {
+                    setMessage(null);
+                    void api
+                      .openEventChat(item.id)
+                      .then((threadId) => router.push(`/(main)/chat/${threadId}`))
+                      .catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : 'The chat did not open.'));
+                  }}
+                />
+              ) : null}
             </View>
             {item.myStatus === 'going' && item.myToken ? (
               <View style={styles.qrBlock}>
