@@ -120,6 +120,7 @@ function authorFrom(row: Row | null): Post['author'] {
     isDemo: row.is_demo === true,
     city: (text(row, 'city') || 'tagum') as City,
     avatarUrl: text(row, 'avatar_url') || null,
+    coverUrl: text(row, 'cover_url') || null,
   };
 }
 
@@ -196,7 +197,7 @@ function mapBooking(row: Row): CourtBooking {
 const POST_SELECT = `
   id, author_id, community_id, city, sport, body, moderation_status, created_at,
   kind, distance_km, duration_minutes, map_lat, map_lng, invite_at, invite_place,
-  author:profiles!posts_author_id_fkey ( id, display_name, username, avatar_color, avatar_url, is_demo, city ),
+  author:profiles!posts_author_id_fkey ( id, display_name, username, avatar_color, avatar_url, cover_url, is_demo, city ),
   community:communities ( name ),
   media:post_media ( id, url, sort ),
   comments ( id ),

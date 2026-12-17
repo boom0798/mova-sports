@@ -87,6 +87,7 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       isDemo: profile.isDemo,
       city: profile.city,
       avatarUrl: profile.avatarUrl,
+      coverUrl: profile.coverUrl,
     };
   }
 

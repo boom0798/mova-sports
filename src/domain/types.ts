@@ -67,7 +67,7 @@ export interface Post {
   moderationStatus: ModerationStatus;
   createdAt: string;
   media: { id: string; url: string }[];
-  author: Pick<Profile, 'id' | 'displayName' | 'username' | 'avatarColor' | 'isDemo' | 'city'> & { avatarUrl?: string | null };
+  author: Pick<Profile, 'id' | 'displayName' | 'username' | 'avatarColor' | 'isDemo' | 'city'> & { avatarUrl?: string | null; coverUrl?: string | null };
   commentCount: number;
   reactions: Record<ReactionKind, number>;
   myReaction: ReactionKind | null;
