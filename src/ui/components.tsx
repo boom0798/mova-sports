@@ -208,12 +208,14 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  tone?: 'lime' | 'soft' | 'ghost' | 'danger';
+  // dark and outline sit on an orange banner: a near-black button, and a near-black outline.
+  tone?: 'lime' | 'soft' | 'ghost' | 'danger' | 'dark' | 'outline';
   disabled?: boolean;
   accessibilityLabel?: string;
   icon?: IconName;
 }) {
-  const ink = tone === 'lime' ? colors.primaryInk : tone === 'soft' ? colors.limeInk : tone === 'danger' ? colors.danger : colors.text;
+  const ink =
+    tone === 'lime' ? colors.primaryInk : tone === 'soft' ? colors.limeInk : tone === 'danger' ? colors.danger : tone === 'dark' ? colors.onDark : tone === 'outline' ? colors.orangeInk : colors.text;
   return (
     <PressScale
       accessibilityRole="button"
@@ -227,6 +229,8 @@ export function Button({
         tone === 'soft' && styles.buttonSoft,
         tone === 'ghost' && styles.buttonGhost,
         tone === 'danger' && styles.buttonDanger,
+        tone === 'dark' && styles.buttonDark,
+        tone === 'outline' && styles.buttonOutline,
       ]}
     >
       {icon ? <Icon name={icon} size={18} color={ink} /> : null}
@@ -413,6 +417,8 @@ const styles = StyleSheet.create({
   buttonSoft: { backgroundColor: colors.lime, borderWidth: 1, borderColor: colors.panelLine },
   buttonGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.field },
   buttonDanger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
+  buttonDark: { backgroundColor: colors.panel },
+  buttonOutline: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.orangeInk },
   buttonText: { ...text(15, '800', colors.primaryInk), letterSpacing: 0.3 },
   pressed: { opacity: 0.75 },
   field: { gap: 6, marginBottom: 12 },
