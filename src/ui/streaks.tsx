@@ -2,7 +2,7 @@ import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { type Badge, type Streak, streakMilestone, streakNudge } from '../domain/streaks';
 import { Icon, type IconName, Pill } from './components';
 import { FadeIn } from './motion';
-import { colors, glow, heading, kicker, lift, text } from './theme';
+import { colors, heading, kicker, lift, text } from './theme';
 
 // A warm gold glow for earned things: badges and streak milestones.
 const goldGlow: ViewStyle = Platform.select({
@@ -26,37 +26,37 @@ export function StreakCard({ streak }: { streak: Streak }) {
       style={[styles.streak, alive && styles.streakOn]}
     >
       <View style={styles.streakTop}>
-        <View style={[styles.flame, alive && styles.flameOn, alive && glow]}>
-          <Icon name={alive ? 'flame' : 'flame-outline'} size={30} color={alive ? colors.primaryInk : colors.muted} />
+        <View style={[styles.flame, alive && styles.flameOn]}>
+          <Icon name={alive ? 'flame' : 'flame-outline'} size={30} color={alive ? colors.orange : colors.muted} />
         </View>
         <View style={styles.flex}>
-          <Text style={kicker(alive ? colors.brand : colors.muted)}>Weekly streak</Text>
-          <Text style={heading(40, alive ? colors.text : colors.muted)}>
+          <Text style={kicker(alive ? colors.orangeInk : colors.muted)}>Weekly streak</Text>
+          <Text style={heading(40, alive ? colors.orangeInk : colors.muted)}>
             {streak.weeks} {streak.weeks === 1 ? 'week' : 'weeks'}
           </Text>
         </View>
         <View style={styles.best}>
-          <Text style={kicker(bestIsMilestone ? colors.gold : colors.muted)}>Best</Text>
-          <Text style={heading(24, bestIsMilestone ? colors.gold : colors.text)}>{streak.best}</Text>
+          <Text style={kicker(alive ? colors.orangeInk : bestIsMilestone ? colors.gold : colors.muted)}>Best</Text>
+          <Text style={heading(24, alive ? colors.orangeInk : bestIsMilestone ? colors.gold : colors.text)}>{streak.best}</Text>
         </View>
       </View>
       {milestone.reached ? (
         <View style={styles.milestone}>
           <Pill label={`${milestone.reached}-week milestone`} tone="gold" />
-          {milestone.next ? <Text style={styles.milestoneNext}>Next at {milestone.next} weeks</Text> : null}
+          {milestone.next ? <Text style={[styles.milestoneNext, alive && styles.onOrange]}>Next at {milestone.next} weeks</Text> : null}
         </View>
       ) : null}
       <View style={styles.strip}>
         {streak.recent.map((week) => (
           <View key={week.week} style={styles.weekCol}>
-            <View style={[styles.weekDot, week.active && styles.weekDotOn, week.current && !week.active && styles.weekDotNow]}>
-              {week.active ? <Icon name="checkmark" size={14} color={colors.primaryInk} /> : null}
+            <View style={[styles.weekDot, alive && styles.weekDotOrange, week.active && styles.weekDotOn, alive && week.active && styles.weekDotInk, week.current && !week.active && styles.weekDotNow, alive && week.current && !week.active && styles.weekDotNowInk]}>
+              {week.active ? <Icon name="checkmark" size={14} color={alive ? colors.orange : colors.primaryInk} /> : null}
             </View>
-            <Text style={[styles.weekText, week.current && styles.weekTextNow]}>{week.current ? 'Now' : weekLabel(week.week)}</Text>
+            <Text style={[styles.weekText, alive && styles.onOrange, week.current && styles.weekTextNow, week.current && alive && styles.onOrange]}>{week.current ? 'Now' : weekLabel(week.week)}</Text>
           </View>
         ))}
       </View>
-      <Text style={styles.nudge}>{streakNudge(streak)}</Text>
+      <Text style={[styles.nudge, alive && styles.onOrange]}>{streakNudge(streak)}</Text>
     </View>
   );
 }
@@ -106,15 +106,20 @@ export function BadgeGrid({ items }: { items: Badge[] }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   streak: { backgroundColor: colors.bgRaised, borderRadius: 22, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 14, ...lift },
-  streakOn: { backgroundColor: colors.lime, borderColor: colors.lime },
+  // A live streak is a Strava-orange banner with near-black text, like a medal you can see from across the room.
+  streakOn: { backgroundColor: colors.orange, borderColor: colors.orange },
+  onOrange: { color: colors.orangeInk },
   streakTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   flame: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgSunken },
-  flameOn: { backgroundColor: colors.primary },
+  flameOn: { backgroundColor: colors.orangeInk },
   best: { alignItems: 'flex-end' },
   strip: { flexDirection: 'row', justifyContent: 'space-between' },
   weekCol: { alignItems: 'center', gap: 6, flex: 1 },
   weekDot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bgSunken, alignItems: 'center', justifyContent: 'center' },
+  weekDotOrange: { backgroundColor: 'rgba(255, 255, 255, 0.28)', borderColor: 'rgba(17, 19, 17, 0.35)' },
   weekDotOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  weekDotInk: { backgroundColor: colors.orangeInk, borderColor: colors.orangeInk },
+  weekDotNowInk: { borderColor: colors.orangeInk },
   weekDotNow: { borderColor: colors.brand, borderStyle: 'dashed' },
   weekText: { ...text(12, '600', colors.muted) },
   weekTextNow: { color: colors.brand, fontWeight: '800' },
