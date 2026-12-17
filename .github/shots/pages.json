@@ -1,0 +1,4 @@
+{"email":"paolo_reyes@demo.mova.app","pages":[
+ {"name":"1-invite","path":"/post/post-invite-run","wait":2500},
+ {"name":"2-invite2","path":"/post/post-hike-joiners","wait":2500}
+]}
