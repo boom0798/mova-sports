@@ -117,23 +117,21 @@ npx eas build --platform ios --profile preview
 
 The interface is white, light green, and black. White `#FFFFFF` is the page, light green `#DDF3BC` and `#F3FAE8` mark panels, pills, and the selected tab, and black `#111311` is text and primary buttons. The logo's lime `#A8E60F` is used only as a small accent (the + icon, shop headline). The values are in `src/ui/theme.ts`.
 
-The two references from the owner are kept unedited and are the source of truth:
+**App icon.** The icon is the owner's wave symbol. `assets/brand/mova-wave.svg` is its vector (lime `#BEE639`), drawn to match `assets/legacy/logo-original.png`. `node scripts/build-icons.mjs` renders `assets/icon.png`, `icon-rounded.png`, `adaptive-icon.png` (foreground inside Android's safe zone, on charcoal `#141414`), `adaptive-icon-monochrome.png` (Android 13 themed icon), `splash.png` (on charcoal) and `favicon.png` from it, with a heavier line so the icon reads at small sizes. The owner chose this lime on 14 December 2026.
+
+**Wordmark.** These references from the owner are kept unedited:
 
 - `assets/logo-original.png` — the wave mark above the MOVA wordmark, black and lime on white.
-- `assets/icon-original.jpg` — the app icon: a black rounded square with the white and lime mark.
+- `assets/icon-original.jpg` — the earlier wave app icon, kept for reference and no longer used.
 
-`node scripts/build-brand.mjs` derives every other brand file from them by cropping and resizing. Nothing is redrawn.
+`node scripts/build-brand.mjs` derives the wordmark and link preview from the wave logo by cropping and resizing. Nothing is redrawn.
 
 | File | What it is |
 | --- | --- |
 | `assets/wordmark.png` | The logo cropped to its artwork, with the white paper made transparent. Header and sign-in. |
-| `assets/icon.png` | The icon cropped to the square, corners filled with the plate's black. App icon. |
-| `assets/icon-rounded.png`, `assets/favicon.png` | The same icon with transparent corners. Browser tab. |
-| `assets/adaptive-icon.png` | The icon inside Android's safe zone on black `#0A0A0A`. |
-| `assets/splash.png` | The logo centred on white. Launch screen. |
 | `public/og.png` | The logo on white, for link previews. |
 
-The earlier lime-figure logo is in `assets/legacy/figure/`, and the first wave symbol is in `assets/legacy/`. Neither is used by the app.
+The earlier lime-figure logo is in `assets/legacy/figure/`, and the first wave symbol (the app icon's source) is in `assets/legacy/`.
 
 Sample photos in `assets/samples/` are Unsplash images used only as editable stand-ins. They are not photos of MOVA members or Davao events. Replace any of them in the app (profile photo, cover, meetup cover, community banner, gallery). In demo mode the replacement stays on this device. In live mode it uploads to the `post-media` bucket.
 
