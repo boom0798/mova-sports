@@ -35,6 +35,8 @@ export default function MainLayout() {
       <Stack.Screen name="user/[id]" options={{ title: 'Player' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="check-in/[id]" options={{ title: 'Check in' }} />
+      <Stack.Screen name="passes" options={{ title: 'Passes' }} />
+      <Stack.Screen name="pass/[id]" options={{ title: 'Your pass' }} />
       <Stack.Screen name="moderation" options={{ title: 'Moderation' }} />
       <Stack.Screen name="media" options={{ title: 'Edit photo' }} />
       <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />

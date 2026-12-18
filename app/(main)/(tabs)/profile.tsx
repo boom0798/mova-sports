@@ -162,6 +162,7 @@ export default function Profile() {
         <View style={styles.row}>
           <Button label="Edit profile" tone="ghost" onPress={() => router.push('/(main)/settings')} />
           <Button label="Change photo" tone="ghost" onPress={() => router.push('/(main)/media?kind=avatar')} />
+          <Button label="My passes" icon="ticket-outline" tone="ghost" onPress={() => router.push('/(main)/passes')} />
           <Button label="My bookings" tone="ghost" onPress={() => router.push('/(main)/(tabs)/courts')} />
         </View>
         {user.accountType === 'court_owner' ? (
