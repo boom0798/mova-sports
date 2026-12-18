@@ -7,8 +7,7 @@ import { useQuery } from '../../../src/state/useQuery';
 import { FeedCard } from '../../../src/ui/feed';
 import { Avatar, Button, EmptyState, ErrorState, Field, LoadingState, Screen } from '../../../src/ui/components';
 import { colors, text } from '../../../src/ui/theme';
-
-const REASONS = ['spam', 'harassment', 'safety', 'other'];
+import { REPORT_REASONS as REASONS } from '../../../src/domain/chat';
 
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

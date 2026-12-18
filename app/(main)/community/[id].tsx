@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
 import { useApp } from '../../../src/state/AppContext';
@@ -18,6 +19,15 @@ export default function CommunityScreen() {
   const events = useQuery(() => api.listEvents({ city: 'all', sport: 'all', when: 'upcoming' }), [epoch]);
   const item = community.data;
   const upcoming = (events.data ?? []).filter((event) => event.communityId === id);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  function openChat() {
+    setNotice(null);
+    void api
+      .openGroupChat(id)
+      .then((threadId) => router.push(`/(main)/chat/${threadId}`))
+      .catch((reason: unknown) => setNotice(reason instanceof Error ? reason.message : 'The chat did not open.'));
+  }
 
   return (
     <Screen>
@@ -38,6 +48,7 @@ export default function CommunityScreen() {
             <Text style={styles.body}>{item.description}</Text>
             {item.myRole ? <Pill label={`You are ${item.myRole}`} /> : null}
             <View style={styles.row}>
+              {item.myRole ? <Button label="Group chat" icon="chatbubbles-outline" onPress={openChat} /> : null}
               {item.myRole ? (
                 <Button label="Leave" tone="ghost" onPress={() => requireAuth(() => void api.leaveCommunity(id).then(() => community.reload()).catch(() => community.reload()))} />
               ) : (
@@ -54,6 +65,7 @@ export default function CommunityScreen() {
                 />
               )}
             </View>
+            {notice ? <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text> : null}
             <Text style={styles.heading}>Upcoming</Text>
             {upcoming.length === 0 ? <Text style={styles.meta}>No upcoming sessions in this club.</Text> : null}
             {upcoming.map((event) => (
@@ -98,4 +110,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   member: { gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.line },
   name: { ...text(15, '700') },
+  notice: { ...text(14, '600', colors.danger) },
 });

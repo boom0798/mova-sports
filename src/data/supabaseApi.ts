@@ -2,8 +2,13 @@ import { courtProblem, daySlots, hoursLabel, slotKey, type CourtBooking } from '
 import { planPush, type PushDecision } from '../domain/push';
 import { validatePost } from '../domain/validate';
 import { addCartLine, swatchHex, type ColorVariant, type ShopFront } from '../domain/shop';
+import { sortChats, validateChatMessage } from '../domain/chat';
 import type {
   BoardRow,
+  ChatKind,
+  ChatMessage,
+  ChatSummary,
+  ChatThread,
   City,
   Comment,
   Community,
@@ -190,6 +195,51 @@ function mapBooking(row: Row): CourtBooking {
     hours,
     status: text(row, 'status') === 'cancelled' ? 'cancelled' : 'confirmed',
     totalPhp: typeof payment.total === 'number' ? payment.total : Number(venue.price_per_hour ?? 0) * hours,
+  };
+}
+
+function mapChatSummary(row: Row, myId: string): ChatSummary {
+  const kind = (text(row, 'kind') || 'group') as ChatKind;
+  const otherId = text(row, 'other_id');
+  const lastBody = text(row, 'last_body');
+  const lastSender = text(row, 'last_sender_id');
+  return {
+    id: text(row, 'thread_id') || null,
+    kind,
+    refId: text(row, 'ref_id') || null,
+    title: text(row, 'title') || text(row, 'other_name') || 'Chat',
+    sport: (text(row, 'sport') || null) as Sport | null,
+    other: otherId
+      ? authorFrom({
+          id: otherId,
+          display_name: row.other_name,
+          username: row.other_username,
+          avatar_color: row.other_avatar_color,
+          avatar_url: row.other_avatar_url,
+          city: row.other_city,
+        })
+      : null,
+    lastMessage: lastSender
+      ? { body: lastBody, senderId: lastSender, senderName: text(row, 'last_sender_name') || 'Player', mine: lastSender === myId }
+      : null,
+    lastActivityAt: text(row, 'activity_at') || text(row, 'last_at') || new Date(0).toISOString(),
+    unread: Number(row.unread ?? 0),
+    memberCount: Number(row.member_count ?? 0),
+  };
+}
+
+const CHAT_MESSAGE_SELECT = 'id, thread_id, sender_id, body, created_at, sender:profiles!chat_messages_sender_id_fkey ( id, display_name, username, avatar_color, avatar_url, is_demo, city )';
+
+function mapChatMessage(row: Row, myId: string): ChatMessage {
+  const senderId = text(row, 'sender_id');
+  return {
+    id: text(row, 'id'),
+    threadId: text(row, 'thread_id'),
+    senderId,
+    body: text(row, 'body'),
+    createdAt: text(row, 'created_at'),
+    mine: senderId === myId,
+    sender: authorFrom((row.sender as Row) ?? null),
   };
 }
 
@@ -698,6 +748,65 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       const { error } = await supabase.from('messages').insert({ sender_id: id, recipient_id: toUserId, body: body.trim() });
       if (error) fail(error, 'Could not send that note.');
       onMutate?.();
+    },
+    async listChats() {
+      const id = await userId();
+      const { data, error } = await supabase.rpc('my_chats');
+      if (error) fail(error, 'Could not load your chats.');
+      return sortChats(asRows(data).map((row) => mapChatSummary(row, id)));
+    },
+    async getChat(threadId) {
+      const id = await userId();
+      const { data, error } = await supabase.rpc('my_chats', { p_thread: threadId });
+      if (error) fail(error, 'Could not load that chat.');
+      const row = asRows(data)[0];
+      if (!row) return null;
+      const summary = mapChatSummary(row, id);
+      const thread: ChatThread = { ...summary, id: threadId, blocked: row.blocked === true };
+      return thread;
+    },
+    async listChatMessages(threadId) {
+      const id = await userId();
+      // Row Level Security already filters the rows; the access check turns "no rows" into a clear reason.
+      const [access, messages] = await Promise.all([
+        supabase.rpc('can_read_chat', { p_thread: threadId }),
+        supabase.from('chat_messages').select(CHAT_MESSAGE_SELECT).eq('thread_id', threadId).order('created_at', { ascending: false }).limit(200),
+      ]);
+      if (access.error) fail(access.error, 'Could not open that chat.');
+      if (access.data !== true) throw new MovaError('This chat is not open to you.');
+      if (messages.error) fail(messages.error, 'Could not load messages.');
+      return asRows(messages.data).map((row) => mapChatMessage(row, id)).reverse();
+    },
+    async sendChatMessage(threadId, body) {
+      const id = await userId();
+      const checked = validateChatMessage(body);
+      if (!checked.ok) throw new MovaError(checked.error);
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .insert({ thread_id: threadId, sender_id: id, body: checked.body })
+        .select(CHAT_MESSAGE_SELECT)
+        .single();
+      if (error) {
+        if (error.code === '42501') throw new MovaError('You cannot post in this chat.');
+        fail(error, 'Could not send that message.');
+      }
+      return mapChatMessage(data as Row, id);
+    },
+    async markChatRead(threadId) {
+      const { error } = await supabase.rpc('mark_chat_read', { p_thread: threadId });
+      if (error) fail(error, 'Could not update the chat.');
+    },
+    async openEventChat(eventId) {
+      const { data, error } = await supabase.rpc('open_event_chat', { p_event: eventId });
+      if (error) fail(error, 'Could not open the session chat.');
+      if (typeof data !== 'string') throw new MovaError('Could not open the session chat.');
+      return data;
+    },
+    async openGroupChat(communityId) {
+      const { data, error } = await supabase.rpc('open_group_chat', { p_community: communityId });
+      if (error) fail(error, 'Could not open the group chat.');
+      if (typeof data !== 'string') throw new MovaError('Could not open the group chat.');
+      return data;
     },
     async follow(targetId) {
       const id = await userId();

@@ -20,7 +20,7 @@ export type PostKind = 'note' | 'activity' | 'invite';
 export type AccountType = 'player' | 'court_owner';
 export type ModerationStatus = 'visible' | 'hidden';
 export type RsvpStatus = 'going' | 'waitlist' | 'cancelled';
-export type ReportTarget = 'post' | 'comment' | 'event' | 'profile' | 'community';
+export type ReportTarget = 'post' | 'comment' | 'event' | 'profile' | 'community' | 'message';
 export type ReportStatus = 'open' | 'hidden' | 'dismissed';
 
 export interface Profile {
@@ -183,6 +183,41 @@ export interface Note {
   createdAt: string;
   senderName: string;
   recipientName: string;
+}
+
+export type ChatKind = 'direct' | 'event' | 'group';
+
+export interface ChatSummary {
+  /** Null for a session or group chat nobody has opened yet. Open it with openEventChat or openGroupChat. */
+  id: string | null;
+  kind: ChatKind;
+  /** The event id for a session chat, the community id for a group chat, null for a direct chat. */
+  refId: string | null;
+  /** The other person's name for a direct chat, the session title, or the group name. */
+  title: string;
+  sport: Sport | null;
+  /** The other person in a direct chat. */
+  other: Post['author'] | null;
+  lastMessage: { body: string; senderId: string; senderName: string; mine: boolean } | null;
+  lastActivityAt: string;
+  unread: number;
+  memberCount: number;
+}
+
+export interface ChatThread extends ChatSummary {
+  id: string;
+  /** A direct chat where one person blocked the other. Nobody can read or send. */
+  blocked: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  threadId: string;
+  senderId: string;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+  sender: Post['author'];
 }
 
 export interface Report {

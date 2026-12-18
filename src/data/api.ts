@@ -1,6 +1,9 @@
 import type { PushDecision } from '../domain/push';
 import type {
   AppNotification,
+  ChatMessage,
+  ChatSummary,
+  ChatThread,
   BoardRow,
   City,
   Comment,
@@ -73,6 +76,18 @@ export interface MovaApi {
   sendTestNotification(): Promise<PushDecision>;
   listNotes(): Promise<Note[]>;
   sendNote(toUserId: string, body: string): Promise<void>;
+  /** Chats I can see, newest activity first. Includes session and group chats nobody has opened yet (id null). */
+  listChats(): Promise<ChatSummary[]>;
+  /** One chat, or null if it is gone or not mine. A direct chat where one person blocked the other comes back with blocked true. */
+  getChat(threadId: string): Promise<ChatThread | null>;
+  /** Messages oldest first, without hidden ones and without anyone blocked either way. */
+  listChatMessages(threadId: string): Promise<ChatMessage[]>;
+  sendChatMessage(threadId: string, body: string): Promise<ChatMessage>;
+  markChatRead(threadId: string): Promise<void>;
+  /** The session chat's id, created the first time. Only the host and players who are going. */
+  openEventChat(eventId: string): Promise<string>;
+  /** The group chat's id, created the first time. Members only. */
+  openGroupChat(communityId: string): Promise<string>;
   follow(userId: string): Promise<void>;
   unfollow(userId: string): Promise<void>;
   isFollowing(userId: string): Promise<boolean>;
