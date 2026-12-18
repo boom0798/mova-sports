@@ -1,7 +1,13 @@
-import { Stack } from 'expo-router';
+import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
+import { CrashScreen } from '../../src/ui/CrashScreen';
 import { LoadingState, Screen } from '../../src/ui/components';
 import { useApp } from '../../src/state/AppContext';
 import { colors } from '../../src/ui/theme';
+
+// Expo Router shows this in place of a screen that crashed, so the rest of the app keeps working.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <CrashScreen error={error} onRetry={() => void retry()} onHome={() => router.replace('/')} />;
+}
 
 export default function MainLayout() {
   const { ready } = useApp();

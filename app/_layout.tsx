@@ -1,30 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { Component, type ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { AppProvider } from '../src/state/AppContext';
 import { AuthGateProvider } from '../src/state/AuthGate';
-import { colors, text } from '../src/ui/theme';
+import { CrashScreen } from '../src/ui/CrashScreen';
+import { colors } from '../src/ui/theme';
 
-class Boundary extends Component<{ children: ReactNode }, { message: string | null }> {
-  state = { message: null as string | null };
+class Boundary extends Component<{ children: ReactNode }, { error: unknown; failed: boolean }> {
+  state = { error: null as unknown, failed: false };
 
-  static getDerivedStateFromError(error: Error) {
-    return { message: error.message };
+  static getDerivedStateFromError(error: unknown) {
+    return { error, failed: true };
   }
 
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    // Hook a crash reporter in here (for example Sentry) once the project has one.
+    console.error('MOVA crashed', error, info.componentStack);
+  }
+
+  private reset = () => this.setState({ error: null, failed: false });
+
+  private home = () => {
+    this.reset();
+    try {
+      router.replace('/');
+    } catch {
+      // The router is not mounted yet; resetting already re-renders from the start.
+    }
+  };
+
   render() {
-    if (this.state.message) {
-      return (
-        <View style={{ flex: 1, backgroundColor: colors.bg, padding: 24, justifyContent: 'center' }}>
-          <Text accessibilityRole="alert" style={{ ...text(18, '700') }}>
-            MOVA hit a snag
-          </Text>
-          <Text style={{ ...text(15, '400', colors.muted), marginTop: 8 }}>{this.state.message}</Text>
-        </View>
-      );
+    if (this.state.failed) {
+      return <CrashScreen error={this.state.error} onRetry={this.reset} onHome={this.home} />;
     }
     return this.props.children;
   }
