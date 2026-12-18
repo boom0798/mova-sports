@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
   const userId = userData.user.id;
 
   if (body.kind === "test") {
-    const profile = await admin.from("profiles").select("push_opt_in, expo_push_token").eq("id", userId).single();
+    const profile = await admin.from("profile_private").select("push_opt_in, expo_push_token").eq("user_id", userId).maybeSingle();
     const key = `test:${userId}:${new Date().toISOString().slice(0, 16)}`;
     const existing = await admin.from("notifications").select("id").eq("idempotency_key", key).maybeSingle();
     let notificationId = existing.data?.id ?? null;
@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
   if (body.notificationId) {
     const note = await admin.from("notifications").select("*").eq("id", body.notificationId).maybeSingle();
     if (!note.data || note.data.user_id !== userId) return json({ error: "Not found." }, 404);
-    const profile = await admin.from("profiles").select("push_opt_in, expo_push_token").eq("id", userId).single();
+    const profile = await admin.from("profile_private").select("push_opt_in, expo_push_token").eq("user_id", userId).maybeSingle();
     const prior = await admin.from("push_deliveries").select("status").eq("idempotency_key", note.data.idempotency_key).maybeSingle();
     const decision = decide(
       profile.data?.push_opt_in === true,

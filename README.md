@@ -46,7 +46,7 @@ GitHub Actions runs the same three checks on every pull request and on each push
    - `supabase/migrations/0002_functions.sql`
    - `supabase/migrations/0003_policies.sql`
    - `supabase/migrations/0004_storage.sql` (needs Supabase Storage)
-   - then `0005` through `0010`, in number order
+   - then `0005` through `0012`, in number order
 3. Copy `.env.example` to `.env`:
 
 ```bash
@@ -160,11 +160,19 @@ Unsplash License: https://unsplash.com/license
 
 A host picks Free, Per hour, Per person, or Entrance fee per person. Checkout multiplies that rate by the hours or people, then adds the fee from `src/domain/fees.ts`. The default fee is 7% of that subtotal, rounded to the nearest peso. Set `FEE_MODE=flat` on the checkout function to charge ₱15 instead. The checkout screen shows price, MOVA fee, and total. Organizer payouts are the price only.
 
-GCash and Maya go through PayMongo or Xendit from `supabase/functions/checkout`. `supabase/functions/payment-webhook` confirms a provider event once; a repeated event id does not confirm again. Put `PAYMONGO_SECRET_KEY` or `XENDIT_SECRET_KEY`, `PAYMENTS_PROVIDER`, and `PAYMENTS_WEBHOOK_TOKEN` in the function secrets. They are listed in `.env.example` and must not be prefixed with `EXPO_PUBLIC_`.
+GCash and Maya go through PayMongo or Xendit from `supabase/functions/checkout`. `supabase/functions/payment-webhook` confirms a provider event once; a repeated event id does not confirm again. The webhook checks PayMongo's `Paymongo-Signature` with `PAYMONGO_WEBHOOK_SECRET`, or Xendit's `x-callback-token` with `XENDIT_CALLBACK_TOKEN`, and only marks a payment paid when the provider's amount and currency match the payment. Put `PAYMONGO_SECRET_KEY` or `XENDIT_SECRET_KEY`, `PAYMENTS_PROVIDER`, the matching webhook secret, and `PAYMENTS_RETURN_URL` in the function secrets. They are listed in `.env.example` and must not be prefixed with `EXPO_PUBLIC_`.
 
-With no keys, demo mode runs a simulated checkout and says so. Nothing is charged. Cancelling a paid session marks the payment refunded and promotes the waitlist, with MOVA Plus members ahead of earlier free spots. Free sessions stay free. MOVA Plus is ₱99 a month in the same file and does not sell a verified ranking. Venues marked Featured are a paid placement and are labeled. The shop is a MOVA Activewear storefront: a promo bar, a dark hero, category tiles, and light product cards. The nine photos in `assets/shop/` are the owner's product shots, used as-is for the Black color (the bottle is Steel). Other colors stay as a tinted card until an admin uploads that color. Prices on those nine are labeled Sample so they can be edited. Each product has stock per color and size. Apply `supabase/migrations/0007_pricing_products.sql` and `0008_shop_variants.sql` after `0006`. Race tickets are one dropdown for 3K, 5K, 10K, or 21K.
+With no keys, demo mode runs a simulated checkout and says so. Nothing is charged. On a live Supabase project with no provider keys, the checkout function refuses to mark anything paid unless the function secret `ALLOW_SIMULATED_PAYMENTS=true` is set; use that only on a test project. Every amount is priced on the server from the court, session, ticket tier, cart, or the MOVA Plus price; the app never sends an amount. Cancelling a paid session marks the payment refunded and promotes the waitlist, with MOVA Plus members ahead of earlier free spots. Free sessions stay free. MOVA Plus is ₱99 a month in the same file and does not sell a verified ranking. Venues marked Featured are a paid placement and are labeled. The shop is a MOVA Activewear storefront: a promo bar, a dark hero, category tiles, and light product cards. The nine photos in `assets/shop/` are the owner's product shots, used as-is for the Black color (the bottle is Steel). Other colors stay as a tinted card until an admin uploads that color. Prices on those nine are labeled Sample so they can be edited. Each product has stock per color and size. Apply `supabase/migrations/0007_pricing_products.sql` and `0008_shop_variants.sql` after `0006`. Race tickets are one dropdown for 3K, 5K, 10K, or 21K.
 
 Apply `supabase/migrations/0006_money.sql` after the earlier migrations.
+
+Migration `0012_security_hardening.sql` keeps push tokens and home location in an owner-only `profile_private` table, hides each player's check-in QR code from others, requires a paid payment before a seat in a paid session, limits community posts and sessions to members, and keeps payment records when an account is deleted. `supabase/tests/security.sql` checks these rules; run it against a scratch database with every migration applied:
+
+```
+psql "$SCRATCH_DATABASE_URL" -f supabase/tests/security.sql
+```
+
+It prints `security checks passed`, or stops at the first rule that failed.
 
 A court booking is a payment with a day and a start hour. The checkout function reads the court's price and checks the hour on the server, and `confirm_court_booking` locks the court row and checks again before it writes the booking, so two people cannot hold the same hour. `supabase/migrations/0010_invites_court_owners.sql` adds the account type, invite posts and joins, court owners, opening hours, closed hours, and those functions. Apply it after `0009`.
 

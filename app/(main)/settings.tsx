@@ -97,7 +97,12 @@ export default function Settings() {
           tone="danger"
           disabled={confirm !== 'DELETE'}
           onPress={() => {
-            void api.deleteAccount().then(() => refresh()).then(() => router.replace('/'));
+            setMessage(null);
+            api
+              .deleteAccount()
+              .then(() => refresh())
+              .then(() => router.replace('/'))
+              .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Your account was not deleted. Try again.'));
           }}
         />
         <Button label="Sign out" tone="ghost" onPress={() => void api.signOut().then(() => refresh()).then(() => router.replace('/'))} />

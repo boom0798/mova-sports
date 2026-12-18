@@ -321,7 +321,12 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
     },
     async deleteAccount() {
       const { error } = await supabase.functions.invoke('delete-account', { body: {} });
-      if (error) fail(error, 'The delete-account function did not finish. Confirm it is deployed.');
+      if (error) {
+        // The function explains a refusal (for example, an upcoming session you host) in its JSON body.
+        const context = (error as { context?: { json?: () => Promise<unknown> } }).context;
+        const detail = (await context?.json?.().catch(() => null)) as { error?: string } | null;
+        throw new MovaError(detail?.error || error.message || 'Your account was not deleted. Try again.');
+      }
       await supabase.auth.signOut();
       onMutate?.();
     },
@@ -339,21 +344,36 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       if (patch.visibility) row.profile_visibility = patch.visibility;
       if (patch.showCity !== undefined) row.show_city = patch.showCity;
       if (patch.allowMessages !== undefined) row.allow_messages = patch.allowMessages;
-      if (patch.pushOptIn !== undefined) row.push_opt_in = patch.pushOptIn;
-      if (patch.expoPushToken !== undefined) row.expo_push_token = patch.expoPushToken;
       if (patch.avatarUrl !== undefined) row.avatar_url = patch.avatarUrl;
       if (patch.coverUrl !== undefined) row.cover_url = patch.coverUrl;
-      if (patch.homeLat !== undefined) row.home_lat = patch.homeLat;
-      if (patch.homeLng !== undefined) row.home_lng = patch.homeLng;
-      const { error } = await supabase.from('profiles').update(row).eq('id', id);
-      if (error) fail(error, 'Could not update your profile.');
+      // Push token, push opt-in and home location live in profile_private, readable only by their owner.
+      const secret: Row = {};
+      if (patch.pushOptIn !== undefined) secret.push_opt_in = patch.pushOptIn;
+      if (patch.expoPushToken !== undefined) secret.expo_push_token = patch.expoPushToken;
+      if (patch.homeLat !== undefined) secret.home_lat = patch.homeLat;
+      if (patch.homeLng !== undefined) secret.home_lng = patch.homeLng;
+      if (Object.keys(row).length) {
+        const { error } = await supabase.from('profiles').update(row).eq('id', id);
+        if (error) fail(error, 'Could not update your profile.');
+      }
+      if (Object.keys(secret).length) {
+        const { error } = await supabase
+          .from('profile_private')
+          .upsert({ user_id: id, ...secret, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if (error) fail(error, 'Could not save your settings.');
+      }
       onMutate?.();
       return requireProfile();
     },
     async getProfile(id) {
       const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();
       if (error) fail(error, 'Could not load that profile.');
-      return data ? mapProfile(data as Row) : null;
+      if (!data) return null;
+      const me = (await supabase.auth.getUser()).data.user?.id ?? null;
+      if (me !== id) return mapProfile(data as Row);
+      // Only the owner can read their private fields; RLS returns nothing for anyone else.
+      const { data: secret } = await supabase.from('profile_private').select('push_opt_in, expo_push_token, home_lat, home_lng').eq('user_id', id).maybeSingle();
+      return mapProfile({ ...(data as Row), ...((secret as Row | null) ?? {}) });
     },
     async listPeople() {
       const { data, error } = await supabase.from('profiles').select('*').is('deleted_at', null).limit(100);
@@ -627,6 +647,7 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
           skill_level: input.skillLevel ?? 'all',
           format: input.format ?? 'social',
           price_php: input.pricePhp ?? null,
+          pricing_type: input.pricingType ?? 'free',
           duration_minutes: input.durationMinutes ?? null,
         })
         .select('id')
@@ -1240,8 +1261,13 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       ? await supabase.from('event_counts').select('*').in('event_id', ids)
       : { data: [] };
     const { data: mine } = myId && ids.length
-      ? await supabase.from('event_rsvps').select('event_id, status, attendance_token').eq('user_id', myId).in('event_id', ids)
+      ? await supabase.from('event_rsvps').select('event_id, status').eq('user_id', myId).in('event_id', ids)
       : { data: [] };
+    // QR codes are not readable through the table; this returns only the caller's own.
+    const { data: tokens } = myId && ids.length
+      ? await supabase.rpc('my_attendance_tokens', { p_event_ids: ids })
+      : { data: [] };
+    const tokenMap = new Map(asRows(tokens).map((row) => [text(row, 'event_id'), text(row, 'attendance_token')]));
     const countMap = new Map(asRows(counts).map((row) => [text(row, 'event_id'), row]));
     const mineMap = new Map(asRows(mine).map((row) => [text(row, 'event_id'), row]));
     return rows.map((row) => {
@@ -1276,7 +1302,7 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
         goingCount: Number(count?.going_count ?? 0),
         waitlistCount: Number(count?.waitlist_count ?? 0),
         myStatus: status === 'going' || status === 'waitlist' || status === 'cancelled' ? status : null,
-        myToken: status === 'going' && typeof my?.attendance_token === 'string' ? my.attendance_token : null,
+        myToken: status === 'going' && tokenMap.get(id) || null,
         communityName: community ? text(community, 'name') : null,
         saved: false,
       };

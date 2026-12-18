@@ -23,7 +23,20 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, service);
   const purged = await admin.rpc("delete_user_data", { p_user: data.user.id });
-  if (purged.error) return json({ error: purged.error.message }, 400);
+  // For example: the person hosts an upcoming session that others joined. Nothing was deleted.
+  if (purged.error) return json({ error: purged.error.message }, 409);
+
+  // Photos sit in the public post-media bucket under the user's id. Remove them too.
+  const bucket = admin.storage.from("post-media");
+  for (let page = 0; page < 50; page += 1) {
+    const listed = await bucket.list(data.user.id, { limit: 1000 });
+    if (listed.error) return json({ error: `Your photos were not removed: ${listed.error.message}` }, 500);
+    const paths = (listed.data ?? []).map((item) => `${data.user.id}/${item.name}`);
+    if (!paths.length) break;
+    const gone = await bucket.remove(paths);
+    if (gone.error) return json({ error: `Your photos were not removed: ${gone.error.message}` }, 500);
+  }
+
   const removed = await admin.auth.admin.deleteUser(data.user.id);
   if (removed.error) return json({ error: removed.error.message }, 400);
   return json({ deleted: true });
