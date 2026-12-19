@@ -1,0 +1,4 @@
+{"email":"paolo_reyes@demo.mova.app","pages":[
+ {"name":"8-team-page","path":"/community/com-davao-ballers","wait":2500},
+ {"name":"9-team-asked","path":"/community/com-davao-ballers","click":["Ask to join"],"wait":2500}
+]}
