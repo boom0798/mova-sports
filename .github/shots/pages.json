@@ -1,0 +1,5 @@
+{"email":"paolo_reyes@demo.mova.app","pages":[
+ {"name":"1-privacy","path":"/privacy","wait":2000},
+ {"name":"2-delete","path":"/delete-account","wait":2000},
+ {"name":"3-settings","path":"/settings","wait":2500,"scroll":1400}
+]}
