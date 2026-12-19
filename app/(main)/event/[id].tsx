@@ -1,3 +1,4 @@
+import { PAID_FEATURES } from '../../../src/domain/features';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -66,7 +67,12 @@ export default function EventScreen() {
             </View>
             <View style={styles.stats}>
               <Stat icon="calendar-outline" label="When" value={`${when?.weekday} ${when?.day} ${when?.month}`} sub={when?.time} />
-              <Stat icon="pricetag-outline" label="Price" value={priceLabel(item.pricePhp, item.pricingType)} />
+              <Stat
+                icon="pricetag-outline"
+                label="Price"
+                value={priceLabel(item.pricePhp, item.pricingType)}
+                sub={!PAID_FEATURES && item.pricingType !== 'free' && item.pricePhp ? 'Paid to the host' : undefined}
+              />
               <Stat icon="people-outline" label="Spots" value={`${spotsLeft(item.capacity, item.goingCount)} left`} sub={`${item.goingCount}/${item.capacity} going`} />
             </View>
             <View style={styles.bar} accessibilityLabel={seats.label}>
@@ -110,11 +116,11 @@ export default function EventScreen() {
                 <Button label="Cancel RSVP" tone="ghost" disabled={busy} onPress={() => requireAuth(() => act(() => api.cancelRsvp(item.id)))} />
               ) : (
                 <Button
-                  label={item.pricePhp ? 'Checkout' : item.goingCount >= item.capacity ? 'Join waitlist' : 'RSVP'}
+                  label={PAID_FEATURES && item.pricePhp ? 'Checkout' : item.goingCount >= item.capacity ? 'Join waitlist' : 'RSVP'}
                   disabled={busy}
                   onPress={() =>
                     requireAuth(() => {
-                      if (item.pricingType !== 'free' && item.pricePhp) router.push(`/(main)/checkout?kind=session&ref=${item.id}&qty=1`);
+                      if (PAID_FEATURES && item.pricingType !== 'free' && item.pricePhp) router.push(`/(main)/checkout?kind=session&ref=${item.id}&qty=1`);
                       else act(() => api.rsvp(item.id));
                     })
                   }

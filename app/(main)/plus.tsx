@@ -7,8 +7,9 @@ import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, Icon, Pill, QueryStatus, Screen } from '../../src/ui/components';
 import { colors, text, heading, kicker } from '../../src/ui/theme';
+import { paidOnly } from '../../src/ui/paidOnly';
 
-export default function Plus() {
+function Plus() {
   const { api } = useApp();
   const status = useQuery(() => api.plusStatus(), []);
   const perks = plusPerks(Boolean(status.data?.active));
@@ -65,3 +66,5 @@ const styles = StyleSheet.create({
   onRow: { gap: 8 },
   on: { ...text(14, '700', colors.gold) },
 });
+
+export default paidOnly(Plus);

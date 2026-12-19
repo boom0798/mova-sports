@@ -1,3 +1,4 @@
+import { PAID_FEATURES } from '../../../src/domain/features';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -143,9 +144,9 @@ export default function Profile() {
         <View style={styles.row}>
           <Button label="Edit profile" tone="ghost" onPress={() => router.push('/(main)/settings')} />
           <Button label="Change photo" tone="ghost" onPress={() => router.push('/(main)/media?kind=avatar')} />
-          <Button label="My bookings" tone="ghost" onPress={() => router.push('/(main)/(tabs)/courts')} />
+          {PAID_FEATURES ? <Button label="My bookings" tone="ghost" onPress={() => router.push('/(main)/(tabs)/courts')} /> : null}
         </View>
-        {user.accountType === 'court_owner' ? (
+        {PAID_FEATURES && user.accountType === 'court_owner' ? (
           <View style={styles.owner}>
             <Text style={styles.ownerTitle}>Court owner account</Text>
             <Text style={styles.ownerBody}>Manage bookings, open hours, and your court listings.</Text>

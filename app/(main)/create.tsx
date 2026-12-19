@@ -1,3 +1,4 @@
+import { PAID_FEATURES } from '../../src/domain/features';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
@@ -107,8 +108,8 @@ export default function Create() {
                 communityId: community,
                 coverUrl: media || null,
                 format,
-                pricePhp: pricingType !== 'free' && price.trim() ? Number(price) : null,
-                pricingType,
+                pricePhp: PAID_FEATURES && pricingType !== 'free' && price.trim() ? Number(price) : null,
+                pricingType: PAID_FEATURES ? pricingType : 'free',
                 durationMinutes: minutes.trim() ? Number(minutes) : null,
               })
               .then((event) => `/(main)/event/${event.id}`)
@@ -187,13 +188,17 @@ export default function Create() {
             <Field label="Address" value={address} onChangeText={setAddress} />
             <Field label="Capacity" keyboardType="number-pad" value={capacity} onChangeText={setCapacity} />
             <Field label="Format (doubles, 6v6, easy)" value={format} onChangeText={setFormat} />
-            <Select
-              label="Pricing"
-              value={pricingType}
-              options={PRICING_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
-              onValue={(next) => setPricingType(next as PricingType)}
-            />
-            {pricingType === 'free' ? null : <Field label="Price in PHP" keyboardType="number-pad" value={price} onChangeText={setPrice} />}
+            {PAID_FEATURES ? (
+              <>
+                <Select
+                  label="Pricing"
+                  value={pricingType}
+                  options={PRICING_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+                  onValue={(next) => setPricingType(next as PricingType)}
+                />
+                {pricingType === 'free' ? null : <Field label="Price in PHP" keyboardType="number-pad" value={price} onChangeText={setPrice} />}
+              </>
+            ) : null}
             <Field label="Length in minutes" keyboardType="number-pad" value={minutes} onChangeText={setMinutes} />
           </>
         ) : null}

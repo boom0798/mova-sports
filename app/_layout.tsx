@@ -50,6 +50,9 @@ export default function RootLayout() {
             <Stack.Screen name="sign-in" />
             <Stack.Screen name="sign-up" />
             <Stack.Screen name="(main)" />
+            <Stack.Screen name="privacy" />
+            <Stack.Screen name="terms" />
+            <Stack.Screen name="delete-account" />
           </Stack>
         </AuthGateProvider>
       </AppProvider>

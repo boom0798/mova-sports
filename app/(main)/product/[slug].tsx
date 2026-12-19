@@ -8,11 +8,12 @@ import { useQuery } from '../../../src/state/useQuery';
 import { Button, Field, Screen, Select } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { colors, colors as theme, shopDisplay, text } from '../../../src/ui/theme';
+import { paidOnly } from '../../../src/ui/paidOnly';
 
 const TYPES = ['T-shirt', 'Cap', 'Hoodie', 'Singlet', 'Shorts', 'Socks', 'Sports bra / Tank', 'Jersey', 'Paddle', 'Balls', 'Tumbler', 'Bag', 'Towel', 'Headband', 'Jump rope', 'Mat', 'Other'];
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'One size'];
 
-export default function ProductScreen() {
+function ProductScreen() {
   const params = useLocalSearchParams<{ slug: string; color?: string }>();
   const slug = params.slug;
   const creating = slug === 'new';
@@ -196,3 +197,5 @@ const styles = StyleSheet.create({
   swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: colors.field, overflow: 'hidden' },
   swatchOn: { borderColor: colors.text, borderWidth: 2 },
 });
+
+export default paidOnly(ProductScreen);

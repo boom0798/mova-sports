@@ -105,7 +105,7 @@ There is no Mac requirement for the web preview.
 
 ## iPhone builds (not confirmed)
 
-`eas.json` has development, preview, and production profiles. `app.json` uses the placeholder ids `app.mova.social` on iOS and Android. Those identifiers, the Apple Developer account, the Google Play account, and the EAS project id are **unconfirmed**. An iPhone 13 Pro Max install needs an EAS build (internal distribution or TestFlight) after an Apple Developer account exists. This repo does not submit to the stores.
+`eas.json` has development, preview, and production profiles. `app.json` uses the placeholder ids `app.mova.social` on iOS and Android. Those identifiers, the Apple Developer account, the Google Play account, and the EAS project id are **unconfirmed**. An iPhone 13 Pro Max install needs an EAS build (internal distribution or TestFlight) after an Apple Developer account exists. This repo does not submit to the stores. `docs/store/LAUNCH.md` lists every step to get there, and `npm run store:check` shows what still blocks a store build.
 
 ```bash
 npx eas login

@@ -2,18 +2,26 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Tabs } from 'expo-router';
 import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PAID_FEATURES } from '../../../src/domain/features';
 import { useAuthGate } from '../../../src/state/AuthGate';
 import { PressScale } from '../../../src/ui/motion';
 import { colors, glow, text } from '../../../src/ui/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const LEFT: { name: string; label: string; icon: IconName; iconOn: IconName }[] = [
+type Tab = { name: string; label: string; icon: IconName; iconOn: IconName };
+
+// While paid features are hidden, Courts and Shop give way to Sessions and Rankings.
+const LEFT: Tab[] = [
   { name: 'index', label: 'Home', icon: 'home-outline', iconOn: 'home' },
-  { name: 'courts', label: 'Courts', icon: 'calendar-outline', iconOn: 'calendar' },
+  PAID_FEATURES
+    ? { name: 'courts', label: 'Courts', icon: 'calendar-outline', iconOn: 'calendar' }
+    : { name: 'events', label: 'Sessions', icon: 'calendar-outline', iconOn: 'calendar' },
 ];
-const RIGHT: typeof LEFT = [
-  { name: 'shop', label: 'Shop', icon: 'bag-handle-outline', iconOn: 'bag-handle' },
+const RIGHT: Tab[] = [
+  PAID_FEATURES
+    ? { name: 'shop', label: 'Shop', icon: 'bag-handle-outline', iconOn: 'bag-handle' }
+    : { name: 'rankings', label: 'Rankings', icon: 'trophy-outline', iconOn: 'trophy' },
   { name: 'profile', label: 'You', icon: 'person-circle-outline', iconOn: 'person-circle' },
 ];
 
@@ -24,14 +32,14 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, tabBarStyle: { display: 'none' } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="courts" options={{ title: 'Courts' }} />
-      <Tabs.Screen name="shop" options={{ title: 'Shop' }} />
+      <Tabs.Screen name="courts" options={PAID_FEATURES ? { title: 'Courts' } : { href: null }} />
+      <Tabs.Screen name="shop" options={PAID_FEATURES ? { title: 'Shop' } : { href: null }} />
       <Tabs.Screen name="profile" options={{ title: 'You' }} />
       <Tabs.Screen name="discover" options={{ href: null }} />
       <Tabs.Screen name="feed" options={{ href: null }} />
       <Tabs.Screen name="explore" options={{ href: null }} />
-      <Tabs.Screen name="events" options={{ href: null }} />
-      <Tabs.Screen name="rankings" options={{ href: null }} />
+      <Tabs.Screen name="events" options={PAID_FEATURES ? { href: null } : { title: 'Sessions' }} />
+      <Tabs.Screen name="rankings" options={PAID_FEATURES ? { href: null } : { title: 'Rankings' }} />
     </Tabs>
   );
 }
@@ -40,7 +48,7 @@ function PillBar({ state, navigation }: { state: { index: number; routes: { key:
   const insets = useSafeAreaInsets();
   const { requireAuth } = useAuthGate();
   const current = state.routes[state.index]?.name;
-  const item = (entry: (typeof LEFT)[number]) => {
+  const item = (entry: Tab) => {
     const on = current === entry.name;
     return (
       <PressScale
