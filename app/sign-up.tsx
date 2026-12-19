@@ -59,6 +59,17 @@ export default function SignUp() {
               .finally(() => setBusy(false));
           }}
         />
+        <Text style={styles.hint}>
+          By creating an account you agree to the{' '}
+          <Link href="/terms" style={styles.inline}>
+            Terms of use
+          </Link>{' '}
+          and the{' '}
+          <Link href="/privacy" style={styles.inline}>
+            Privacy policy
+          </Link>
+          .
+        </Text>
         <Link href="/sign-in" style={styles.link}>
           I already have an account
         </Link>
@@ -74,4 +85,5 @@ const styles = StyleSheet.create({
   label: { ...text(13, '600', colors.muted) },
   error: { ...text(14, '600', colors.danger) },
   link: { ...text(15, '700', colors.link) },
+  inline: { ...text(13, '700', colors.link) },
 });

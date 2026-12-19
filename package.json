@@ -10,7 +10,8 @@
     "deploy:netlify": "node scripts/deploy-netlify.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "seed:demo": "node scripts/seed-demo.mjs"
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "store:check": "MOVA_STORE_CHECK=1 expo config --type public > /dev/null && echo 'Ready for a store build.'"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

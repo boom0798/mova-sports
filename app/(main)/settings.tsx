@@ -97,11 +97,20 @@ export default function Settings() {
           tone="danger"
           disabled={confirm !== 'DELETE'}
           onPress={() => {
-            void api.deleteAccount().then(() => refresh()).then(() => router.replace('/'));
+            void api
+              .deleteAccount()
+              .then(() => refresh())
+              .then(() => router.replace('/'))
+              .catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Could not delete the account. Try again.'));
           }}
         />
         <Button label="Sign out" tone="ghost" onPress={() => void api.signOut().then(() => refresh()).then(() => router.replace('/'))} />
         {message ? <Text style={styles.message}>{message}</Text> : null}
+        <Text style={styles.heading}>About</Text>
+        <View style={styles.row}>
+          <Button label="Privacy policy" tone="ghost" onPress={() => router.push('/privacy')} />
+          <Button label="Terms of use" tone="ghost" onPress={() => router.push('/terms')} />
+        </View>
         <Text style={styles.meta}>Sports available: {SPORTS.map((sport) => SPORT_LABEL[sport]).join(', ')}.</Text>
       </ScrollView>
     </Screen>

@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import app from '../app.json';
+import eas from '../eas.json';
+import { storeProblems } from '../app.config';
+import { DELETE_ACCOUNT, PRIVACY, TERMS } from '../src/legal/content';
+
+const ready = {
+  icon: './assets/icon.png',
+  android: { package: 'app.mova.social', adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png' } },
+  ios: { bundleIdentifier: 'app.mova.social' },
+  extra: { eas: { projectId: 'abc' } },
+};
+const env = { EXPO_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'key' };
+
+describe('store readiness', () => {
+  it('passes a build that has a backend, a contact email, icons and a project id', () => {
+    expect(storeProblems(ready, env, () => true, 'help@example.com')).toEqual([]);
+  });
+
+  it('stops a production build that would open in demo mode or has no icon', () => {
+    const problems = storeProblems({ ...ready, extra: {} }, { EXPO_PUBLIC_SUPABASE_URL: 'https://YOUR_PROJECT.supabase.co' }, () => false, '');
+    expect(problems.join('\n')).toMatch(/demo mode/);
+    expect(problems.join('\n')).toMatch(/contactEmail/);
+    expect(problems.join('\n')).toMatch(/icon\.png is missing/);
+    expect(problems.join('\n')).toMatch(/eas init/);
+  });
+
+  it('explains each permission and keeps the microphone off', () => {
+    const picker = app.expo.plugins.find((item) => Array.isArray(item) && item[0] === 'expo-image-picker') as [string, Record<string, unknown>];
+    expect(String(picker[1].cameraPermission)).toMatch(/camera when you take a photo/);
+    expect(String(picker[1].photosPermission)).toMatch(/photo library/);
+    expect(picker[1].microphonePermission).toBe(false);
+    expect(app.expo.android.blockedPermissions).toContain('android.permission.RECORD_AUDIO');
+    expect(app.expo).not.toHaveProperty('owner');
+  });
+
+  it('builds an app bundle for Google Play and lets EAS count build numbers', () => {
+    expect(eas.cli.appVersionSource).toBe('remote');
+    expect(eas.build.production.android.buildType).toBe('app-bundle');
+  });
+
+  it('has a privacy policy, terms and a deletion page that open without signing in', () => {
+    for (const route of ['app/privacy.tsx', 'app/terms.tsx', 'app/delete-account.tsx']) expect(existsSync(route)).toBe(true);
+    expect(PRIVACY.sections.map((item) => item.heading)).toEqual(expect.arrayContaining(['What you give us', 'Who we share it with', 'Your rights']));
+    expect(TERMS.sections.flatMap((item) => item.body).join(' ')).toMatch(/no tolerance for objectionable content/);
+    expect(DELETE_ACCOUNT.sections[0]?.body[0]).toMatch(/type DELETE/);
+  });
+});
