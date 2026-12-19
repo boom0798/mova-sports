@@ -1,0 +1,9 @@
+{"email":"maya_santos@demo.mova.app","pages":[
+ {"name":"1-create-top","path":"/create?kind=invite","wait":2500},
+ {"name":"2-create-when","path":"/create?kind=invite","wait":2500,"scroll":900},
+ {"name":"3-create-spots","path":"/create?kind=invite","wait":2500,"scroll":1600},
+ {"name":"4-create-preview","path":"/create?kind=invite","wait":2500,"scroll":2600},
+ {"name":"5-group-new","path":"/community/new?kind=team&sport=basketball","wait":2500},
+ {"name":"6-group-new-2","path":"/community/new?kind=team&sport=basketball","wait":2500,"scroll":1500},
+ {"name":"7-org-page","path":"/community/com-office-runners","wait":2500}
+]}
