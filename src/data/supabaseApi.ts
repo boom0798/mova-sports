@@ -27,6 +27,9 @@ import type {
 import { MovaError, type MovaApi } from './api';
 import { getSupabase } from './supabaseClient';
 
+/** The most rows one list asks for. The database's own row cap (set in the Supabase dashboard) is what stops bulk copying. */
+const LIST_CAP = 200;
+
 type Row = Record<string, unknown>;
 
 function asRows(value: unknown): Row[] {
@@ -439,7 +442,7 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
     },
     async listCommunities(filter) {
       const myId = (await supabase.auth.getUser()).data.user?.id ?? null;
-      let query = supabase.from('communities').select('*').order('name');
+      let query = supabase.from('communities').select('*').order('name').limit(LIST_CAP);
       if (filter.city !== 'all') query = query.eq('city', filter.city);
       if (filter.sport !== 'all') query = query.eq('sport', filter.sport);
       const { data, error } = await query;
@@ -456,7 +459,8 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       const { data, error } = await supabase
         .from('community_members')
         .select('user_id, role, profile:profiles!community_members_user_id_fkey ( id, display_name, username, avatar_color, is_demo, city )')
-        .eq('community_id', communityId);
+        .eq('community_id', communityId)
+        .limit(LIST_CAP);
       if (error) fail(error, 'Could not load members.');
       return asRows(data).map((row) => {
         const member: Member = {
@@ -518,7 +522,8 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       let query = supabase
         .from('events')
         .select('*, host:profiles!events_host_id_fkey ( id, display_name, username, avatar_color, is_demo, city ), community:communities ( name )')
-        .order('starts_at', { ascending: true });
+        .order('starts_at', { ascending: filter.when === 'upcoming' })
+        .limit(LIST_CAP);
       if (filter.city !== 'all') query = query.eq('city', filter.city);
       if (filter.sport !== 'all') query = query.eq('sport', filter.sport);
       const cutoff = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();

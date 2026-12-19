@@ -1,3 +1,4 @@
+import { copyrightLine } from '../../src/legal/content';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -111,6 +112,7 @@ export default function Settings() {
           <Button label="Privacy policy" tone="ghost" onPress={() => router.push('/privacy')} />
           <Button label="Terms of use" tone="ghost" onPress={() => router.push('/terms')} />
         </View>
+        <Text style={styles.meta}>{copyrightLine()}</Text>
         <Text style={styles.meta}>Sports available: {SPORTS.map((sport) => SPORT_LABEL[sport]).join(', ')}.</Text>
       </ScrollView>
     </Screen>

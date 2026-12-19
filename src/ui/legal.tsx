@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { LegalDoc } from '../legal/content';
+import { copyrightLine, type LegalDoc } from '../legal/content';
 import { Screen } from './components';
 import { colors, heading, kicker, text } from './theme';
 
@@ -29,6 +29,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             ))}
           </View>
         ))}
+        <Text style={styles.copyright}>{copyrightLine()}</Text>
       </ScrollView>
     </Screen>
   );
@@ -43,4 +44,5 @@ const styles = StyleSheet.create({
   section: { gap: 6, marginTop: 8 },
   heading: { ...text(17, '800') },
   body: { ...text(15), lineHeight: 22 },
+  copyright: { ...text(12, '500', colors.muted), marginTop: 16 },
 });
