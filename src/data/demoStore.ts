@@ -17,6 +17,7 @@ import {
 import { isPlus, openPayment, quoteFor, sellTicket, settleDemoPayment } from './moneyDemo';
 import { evaluateCheckIn } from '../domain/tokens';
 import { chatAccessProblem, sortChats, unreadCount, validateChatMessage } from '../domain/chat';
+import { normalizeFraming } from '../domain/framing';
 import { validateEvent, validatePost, validateUsername } from '../domain/validate';
 import { canSeePost, canSeeProfile, filterFeed, isBlocked } from '../domain/visibility';
 import type {
@@ -534,7 +535,7 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
         body: input.body.trim(),
         moderationStatus: 'visible',
         createdAt: new Date().toISOString(),
-        media: input.mediaUrl ? [{ id: `media-${db.nonce}`, url: input.mediaUrl }] : [],
+        media: input.mediaUrl ? [{ id: `media-${db.nonce}`, url: input.mediaUrl, framing: normalizeFraming(input.mediaFraming) }] : [],
         kind: input.kind ?? 'note',
         distanceKm: input.distanceKm ?? null,
         durationMinutes: input.durationMinutes ?? null,

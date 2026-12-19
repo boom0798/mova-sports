@@ -47,4 +47,16 @@ describe('screens with data', () => {
     const source = readFileSync(join(import.meta.dirname, '..', 'app/(main)/(tabs)/feed.tsx'), 'utf8');
     expect(source).toMatch(/posts\.data && !posts\.error && activity\.length === 0/);
   });
+
+  it('lets a post photo be framed, and shows that framing on the card', () => {
+    const create = readFileSync(join(import.meta.dirname, '..', 'app/(main)/create.tsx'), 'utf8');
+    const photo = readFileSync(join(import.meta.dirname, '..', 'src/ui/photo.tsx'), 'utf8');
+    const card = readFileSync(join(import.meta.dirname, '..', 'src/ui/feed.tsx'), 'utf8');
+    const profileCard = readFileSync(join(import.meta.dirname, '..', 'src/ui/cards.tsx'), 'utf8');
+    expect(create).toContain('mediaFraming');
+    expect(create).toContain('adjustable={kind === \'post\' || kind === \'invite\'}');
+    expect(photo).toContain('<CropEditor');
+    expect(card).toContain('framing={post.media[0].framing}');
+    expect(profileCard).toContain('framing={post.media[0].framing}');
+  });
 });
