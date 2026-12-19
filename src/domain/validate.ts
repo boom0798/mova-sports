@@ -1,10 +1,12 @@
 import { inviteProblem } from './feed';
+import { normalizeFraming } from './framing';
 import type { CreateEventInput, CreatePostInput } from './types';
 
 export function validatePost(input: CreatePostInput, now = new Date()): string | null {
   const body = input.body.trim();
   if (body.length < 2) return 'Write a little more so people know what you mean.';
   if (body.length > 2000) return 'Posts stay under 2,000 characters.';
+  if (input.mediaFraming && !normalizeFraming(input.mediaFraming)) return 'That photo framing could not be saved. Adjust the photo again.';
   if (input.kind === 'invite') return inviteProblem(input, now);
   return null;
 }

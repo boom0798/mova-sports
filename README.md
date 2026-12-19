@@ -46,7 +46,7 @@ GitHub Actions runs the same three checks on every pull request and on each push
    - `supabase/migrations/0002_functions.sql`
    - `supabase/migrations/0003_policies.sql`
    - `supabase/migrations/0004_storage.sql` (needs Supabase Storage)
-   - then `0005` through `0012`, in number order
+   - then `0005` through `0016`, in number order
 3. Copy `.env.example` to `.env`:
 
 ```bash

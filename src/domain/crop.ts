@@ -25,7 +25,7 @@ export function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 }
 
-function clampOffset(value: number): number {
+export function clampOffset(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.min(1, Math.max(-1, value));
 }

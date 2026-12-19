@@ -5,7 +5,7 @@ import { canShareResult } from '../domain/share';
 import { formatWhen } from '../domain/time';
 import type { Post } from '../domain/types';
 import { Avatar, Button } from './components';
-import { RemoteImage } from './meetups';
+import { FramedPhoto } from './framedPhoto';
 import { colors, text, kicker, lift } from './theme';
 import { PressScale } from './motion';
 
@@ -73,7 +73,7 @@ export function FeedCard({
             {post.durationMinutes ? `${post.durationMinutes} min` : ''} · self-logged
           </Text>
         ) : null}
-        {post.media[0]?.url ? <RemoteImage url={post.media[0].url} style={styles.photo} label="Post photo" /> : null}
+        {post.media[0]?.url ? <FramedPhoto url={post.media[0].url} framing={post.media[0].framing} style={styles.photo} label="Post photo" /> : null}
       </Pressable>
       {post.kind === 'invite' ? (
         <View style={styles.invite}>

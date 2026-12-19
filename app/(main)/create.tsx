@@ -11,6 +11,7 @@ import { useApp } from '../../src/state/AppContext';
 import { useAuthGate } from '../../src/state/AuthGate';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, CitySwitch, Field, Screen, Select } from '../../src/ui/components';
+import type { PhotoFraming } from '../../src/domain/framing';
 import { PhotoField } from '../../src/ui/photo';
 import { colors, text } from '../../src/ui/theme';
 
@@ -56,6 +57,7 @@ export default function Create() {
   const [sport, setSport] = useState<Sport>(user?.sports[0] ?? 'running');
   const [body, setBody] = useState('');
   const [media, setMedia] = useState('');
+  const [framing, setFraming] = useState<PhotoFraming | null>(null);
   const [title, setTitle] = useState('');
   const [day, setDay] = useState(days[1]?.value ?? days[0]?.value ?? '');
   const [time, setTime] = useState('06:00');
@@ -120,6 +122,7 @@ export default function Create() {
                 body,
                 communityId: community,
                 mediaUrl: media || null,
+                mediaFraming: media ? framing : null,
                 kind: kind === 'activity' ? 'activity' : kind === 'invite' ? 'invite' : 'note',
                 distanceKm: kind === 'activity' && distance.trim() ? Number(distance) : null,
                 durationMinutes: kind === 'activity' && minutes.trim() ? Number(minutes) : null,
@@ -200,7 +203,18 @@ export default function Create() {
             <Field label="Length in minutes" keyboardType="number-pad" value={minutes} onChangeText={setMinutes} />
           </>
         ) : null}
-        {kind === 'activity' ? null : <PhotoField value={media} onChange={setMedia} />}
+        {kind === 'activity' ? null : (
+          <PhotoField
+            value={media}
+            onChange={(url) => {
+              setMedia(url);
+              if (!url) setFraming(null);
+            }}
+            framing={framing}
+            onFraming={setFraming}
+            adjustable={kind === 'post' || kind === 'invite'}
+          />
+        )}
         <Select
           label={kind === 'invite' ? 'Post it for a group (optional)' : 'Group'}
           value={communityId}

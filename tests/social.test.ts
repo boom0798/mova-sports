@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDemoApi, type DemoStorage } from '../src/data/demoStore';
 import { addDay, bookingProblem, courtProblem, courtToday, daySlots, hourLabel, hoursLabel, nextDays, slotKey, slotStart } from '../src/domain/courts';
 import { clampZoom, cropRect, panBy, previewLayout } from '../src/domain/crop';
+import { DEFAULT_POST_FRAMING, framingColumns, framingFromColumns, normalizeFraming } from '../src/domain/framing';
 import { cityFeed, inviteProblem, shuffleSeeded } from '../src/domain/feed';
 
 function memory(): DemoStorage {
@@ -78,6 +79,55 @@ describe('photo crop', () => {
     expect(dragged.offsetX).toBe(-1);
     expect(dragged.offsetY).toBe(0);
     expect(panBy(wide, -9999, 0, 300).offsetX).toBe(1);
+  });
+});
+
+describe('post photo framing', () => {
+  it('keeps a chosen crop and drops values that cannot be shown', () => {
+    expect(normalizeFraming({ aspect: 1.7778, zoom: 1.5, offsetX: -0.4, offsetY: 0.2 })).toEqual({
+      aspect: 1.7778,
+      zoom: 1.5,
+      offsetX: -0.4,
+      offsetY: 0.2,
+    });
+    expect(normalizeFraming({ aspect: 9, zoom: 1, offsetX: 0, offsetY: 0 })).toBeNull();
+    expect(normalizeFraming(null)).toBeNull();
+    expect(framingFromColumns({})).toBeNull();
+    expect(framingFromColumns({ crop_aspect: 1, crop_zoom: 2, crop_offset_x: 1, crop_offset_y: -1 })).toEqual({
+      aspect: 1,
+      zoom: 2,
+      offsetX: 1,
+      offsetY: -1,
+    });
+    expect(framingColumns(null)).toEqual({ crop_aspect: null, crop_zoom: null, crop_offset_x: null, crop_offset_y: null });
+  });
+
+  it('saves framing with a new post and leaves older photos unframed', async () => {
+    const api = createDemoApi(memory());
+    await api.signInDemo('demo-joy');
+    const framed = await api.createPost({
+      city: 'tagum',
+      sport: 'hiking',
+      body: 'Hike for sweat on the ridge.',
+      communityId: null,
+      mediaUrl: 'sample:hike',
+      mediaFraming: { ...DEFAULT_POST_FRAMING, zoom: 1.8, offsetY: -0.6 },
+    });
+    expect(framed.media[0]).toMatchObject({
+      url: 'sample:hike',
+      framing: { aspect: DEFAULT_POST_FRAMING.aspect, zoom: 1.8, offsetX: 0, offsetY: -0.6 },
+    });
+    const plain = await api.createPost({
+      city: 'tagum',
+      sport: 'hiking',
+      body: 'Trail photo with no framing yet.',
+      communityId: null,
+      mediaUrl: 'sample:hike',
+    });
+    expect(plain.media[0]?.framing ?? null).toBeNull();
+    const older = await api.getPost('post-hike-joiners');
+    expect(older?.media[0]?.url).toBe('sample:hike');
+    expect(older?.media[0]?.framing ?? null).toBeNull();
   });
 });
 

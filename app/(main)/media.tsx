@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, PanResponder, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MAX_ZOOM, MIN_ZOOM, clampZoom, cropRect, panBy, previewLayout, type CropInput } from '../../src/domain/crop';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { cropRect, type CropInput } from '../../src/domain/crop';
 import { useApp } from '../../src/state/AppContext';
-import { Button, Field, Screen, Select } from '../../src/ui/components';
+import { Button, Field, Screen } from '../../src/ui/components';
+import { CROP_SHAPES, CropEditor } from '../../src/ui/cropEditor';
 import { assetUri } from '../../src/ui/images';
 import { colors, text, heading } from '../../src/ui/theme';
 
@@ -20,13 +21,6 @@ const TITLES: Record<Kind, string> = {
   'shop-category': 'Category photo',
   gallery: 'Gallery photo',
 };
-
-const SHAPES = [
-  { value: '1', label: 'Square' },
-  { value: '1.7778', label: 'Wide (16:9)' },
-  { value: '2.5', label: 'Banner (5:2)' },
-  { value: '0.8', label: 'Tall (4:5)' },
-];
 
 function startShape(kind: Kind): string {
   if (kind === 'avatar' || kind === 'product') return '1';
@@ -47,7 +41,6 @@ export default function MediaEditor() {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [moved, setMoved] = useState(false);
-  const [frameWidth, setFrameWidth] = useState(0);
   const [caption, setCaption] = useState('Session photo');
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,71 +63,15 @@ export default function MediaEditor() {
   }, [api, kind, targetId, params.color, user?.avatarUrl, user?.coverUrl]);
 
   const source = useMemo(() => (url ? assetUri(url) : null), [url]);
-  useEffect(() => {
-    setSize(null);
-    if (!source) return;
-    let live = true;
-    Image.getSize(
-      source,
-      (width, height) => {
-        if (live) setSize({ width, height });
-      },
-      () => {
-        if (live) setMessage('That photo could not be opened. Choose another one.');
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [source]);
-
   const aspect = kind === 'avatar' ? 1 : Number(shape);
   const input: CropInput | null = size
     ? { imageWidth: size.width, imageHeight: size.height, aspect, zoom, offsetX: offset.x, offsetY: offset.y }
     : null;
-  const width = kind === 'avatar' ? Math.min(frameWidth, 280) : frameWidth;
-  const layout = input && width > 0 ? previewLayout(input, width) : null;
-
-  const live = useRef({ input, width, start: { x: 0, y: 0 } });
-  live.current.input = input;
-  live.current.width = width;
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => {
-          const now = live.current.input;
-          live.current.start = { x: now?.offsetX ?? 0, y: now?.offsetY ?? 0 };
-        },
-        onPanResponderMove: (_event, gesture) => {
-          const now = live.current.input;
-          if (!now || live.current.width <= 0) return;
-          const next = panBy({ ...now, offsetX: live.current.start.x, offsetY: live.current.start.y }, gesture.dx, gesture.dy, live.current.width);
-          setOffset({ x: next.offsetX, y: next.offsetY });
-          setMoved(true);
-        },
-      }),
-    [],
-  );
 
   function reset() {
     setZoom(1);
     setOffset({ x: 0, y: 0 });
     setMoved(false);
-  }
-
-  function changeZoom(next: number) {
-    setZoom(clampZoom(next));
-    setMoved(true);
-  }
-
-  function nudge(dx: number, dy: number) {
-    if (!input || width <= 0) return;
-    const next = panBy(input, dx, dy, width);
-    setOffset({ x: next.offsetX, y: next.offsetY });
-    setMoved(true);
   }
 
   async function pick(from: 'library' | 'camera') {
@@ -233,74 +170,24 @@ export default function MediaEditor() {
           {Platform.OS === 'web' ? null : <Button label="Camera" tone="ghost" onPress={() => void pick('camera')} />}
         </View>
 
-        <View style={styles.measure} onLayout={(event) => setFrameWidth(event.nativeEvent.layout.width)}>
-          {width > 0 ? (
-            <View
-              {...responder.panHandlers}
-              accessibilityLabel="Crop frame. Drag the photo to choose what is kept."
-              style={[
-                styles.frame,
-                { width, height: width / aspect, borderRadius: round ? width / 2 : 18 },
-                Platform.OS === 'web' ? ({ cursor: 'grab', touchAction: 'none', userSelect: 'none' } as object) : null,
-              ]}
-            >
-              {source && layout ? (
-                <Image
-                  source={{ uri: source }}
-                  accessibilityLabel="Photo being cropped"
-                  style={[styles.image, layout, Platform.OS === 'web' ? ({ pointerEvents: 'none' } as object) : null]}
-                />
-              ) : (
-                <Text style={styles.placeholder}>{url ? 'Opening photo…' : 'No photo yet'}</Text>
-              )}
-            </View>
-          ) : null}
-        </View>
-
-        {source && input ? (
-          <View style={styles.tools}>
-            <Text style={styles.label}>Zoom</Text>
-            <View style={styles.zoomRow}>
-              <Button label="−" tone="ghost" accessibilityLabel="Zoom out" disabled={zoom <= MIN_ZOOM} onPress={() => changeZoom(zoom - 0.25)} />
-              {Platform.OS === 'web' ? (
-                <View style={styles.slider}>
-                  {createElement('input', {
-                    type: 'range',
-                    min: MIN_ZOOM,
-                    max: MAX_ZOOM,
-                    step: 0.01,
-                    value: zoom,
-                    'aria-label': 'Zoom',
-                    onChange: (event: { target: { value: string } }) => changeZoom(Number(event.target.value)),
-                    style: { width: '100%', accentColor: colors.primary },
-                  })}
-                </View>
-              ) : (
-                <Text style={styles.zoomValue}>{zoom.toFixed(2)}×</Text>
-              )}
-              <Button label="+" tone="ghost" accessibilityLabel="Zoom in" disabled={zoom >= MAX_ZOOM} onPress={() => changeZoom(zoom + 0.25)} />
-            </View>
-            <Text style={styles.label}>Position (or drag the photo)</Text>
-            <View style={styles.row}>
-              <Button label="Left" tone="ghost" accessibilityLabel="Move photo left" onPress={() => nudge(-24, 0)} />
-              <Button label="Right" tone="ghost" accessibilityLabel="Move photo right" onPress={() => nudge(24, 0)} />
-              <Button label="Up" tone="ghost" accessibilityLabel="Move photo up" onPress={() => nudge(0, -24)} />
-              <Button label="Down" tone="ghost" accessibilityLabel="Move photo down" onPress={() => nudge(0, 24)} />
-              <Button label="Reset" tone="soft" onPress={reset} />
-            </View>
-            {round ? null : (
-              <Select
-                label="Shape"
-                value={shape}
-                options={SHAPES}
-                onValue={(next) => {
-                  setShape(next);
-                  setMoved(true);
-                }}
-              />
-            )}
-          </View>
-        ) : null}
+        <CropEditor
+          source={source}
+          aspect={aspect}
+          zoom={zoom}
+          offset={offset}
+          round={round}
+          maxFrameWidth={round ? 280 : undefined}
+          shape={shape}
+          shapes={round ? undefined : CROP_SHAPES}
+          onOffset={setOffset}
+          onZoom={setZoom}
+          onShape={(next) => {
+            setShape(next);
+            setMoved(true);
+          }}
+          onSize={setSize}
+          onMoved={() => setMoved(true)}
+        />
 
         {kind === 'gallery' ? <Field label="Caption" value={caption} onChangeText={setCaption} /> : null}
         {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
@@ -333,14 +220,5 @@ const styles = StyleSheet.create({
   title: { ...heading(32) },
   lead: { ...text(14, '500', colors.muted), lineHeight: 20 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  measure: { width: '100%', alignItems: 'center' },
-  frame: { overflow: 'hidden', backgroundColor: colors.bgSunken, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  image: { position: 'absolute' },
-  placeholder: { ...text(14, '600', colors.muted) },
-  tools: { gap: 8 },
-  label: { ...text(13, '600', colors.muted) },
-  zoomRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  slider: { flex: 1 },
-  zoomValue: { ...text(15, '700'), flex: 1, textAlign: 'center' },
   message: { ...text(14, '600', colors.danger) },
 });
