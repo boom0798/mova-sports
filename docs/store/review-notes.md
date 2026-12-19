@@ -17,4 +17,4 @@ MOVA is a community app for finding sports sessions and people to play with in D
 - Account deletion: You, then Settings, then Delete account. It removes the account and its data right away.
 - The camera and photo library are used only when the user chooses to add a photo.
 - No location is read from the device. Users can type a home area to see rough distances.
-- (If paid features are hidden in this build) There are no purchases in this version.
+- There are no purchases in this version. Sessions that list a price are paid to the host in person.

@@ -11,10 +11,11 @@ import { Button, CitySwitch, EmptyState, ErrorState, LoadingState, Screen, Selec
 import { RemoteImage } from '../../../src/ui/meetups';
 import { Banner } from '../../../src/ui/banner';
 import { colors, text, heading } from '../../../src/ui/theme';
+import { paidOnly } from '../../../src/ui/paidOnly';
 
 const SPORT_OPTIONS = [{ value: 'all', label: 'Any sport' }, ...SPORTS.map((item) => ({ value: item, label: SPORT_LABEL[item] }))];
 
-export default function Courts() {
+function Courts() {
   const { api, user, epoch, city, setCity, mode } = useApp();
   const [sport, setSport] = useState<Sport | 'all'>('all');
   const [message, setMessage] = useState<string | null>(null);
@@ -142,3 +143,5 @@ const styles = StyleSheet.create({
   meta: { ...text(13, '500', colors.muted), lineHeight: 18 },
   sample: { ...text(12, '600', colors.muted) },
 });
+
+export default paidOnly(Courts);

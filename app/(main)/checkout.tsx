@@ -7,8 +7,9 @@ import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, QueryStatus, Screen, Select } from '../../src/ui/components';
 import { colors, text, heading } from '../../src/ui/theme';
+import { paidOnly } from '../../src/ui/paidOnly';
 
-export default function Checkout() {
+function Checkout() {
   const params = useLocalSearchParams<{ kind?: string; ref?: string; qty?: string; day?: string; hour?: string }>();
   const kind = (params.kind ?? 'session') as 'session' | 'venue' | 'ticket' | 'plus' | 'merch';
   const ref = params.ref ?? '';
@@ -101,3 +102,5 @@ const styles = StyleSheet.create({
   note: { ...text(13, '500', colors.muted), lineHeight: 18 },
   message: { ...text(14, '700', colors.link) },
 });
+
+export default paidOnly(Checkout);

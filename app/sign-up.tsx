@@ -1,3 +1,4 @@
+import { PAID_FEATURES } from '../src/domain/features';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
@@ -22,15 +23,17 @@ export default function SignUp() {
       <ScrollView contentContainerStyle={styles.content}>
         <Wordmark />
         <Text style={styles.lead}>Use the email you actually check. Pick your home city in the Davao Region, then create your account.</Text>
-        <Select
-          label="Account type"
-          value={accountType}
-          options={[
-            { value: 'player', label: 'Player — join events, groups, and book courts' },
-            { value: 'court_owner', label: 'Court owner — list courts and manage bookings' },
-          ]}
-          onValue={(next) => setAccountType(next as AccountType)}
-        />
+        {PAID_FEATURES ? (
+          <Select
+            label="Account type"
+            value={accountType}
+            options={[
+              { value: 'player', label: 'Player — join events, groups, and book courts' },
+              { value: 'court_owner', label: 'Court owner — list courts and manage bookings' },
+            ]}
+            onValue={(next) => setAccountType(next as AccountType)}
+          />
+        ) : null}
         {accountType === 'court_owner' ? (
           <Text style={styles.hint}>A court owner account gets a dashboard for bookings and open hours. The account type cannot be changed later.</Text>
         ) : null}

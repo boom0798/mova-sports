@@ -1,3 +1,4 @@
+import { PAID_FEATURES } from '../../../src/domain/features';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
@@ -34,9 +35,13 @@ export default function Discover() {
           value={go}
           options={[
             { value: 'sessions', label: 'Sessions' },
-            { value: 'venues', label: 'Courts nearby' },
-            { value: 'run', label: 'Fun run tickets' },
-            { value: 'plus', label: 'MOVA Plus' },
+            ...(PAID_FEATURES
+              ? [
+                  { value: 'venues', label: 'Courts nearby' },
+                  { value: 'run', label: 'Fun run tickets' },
+                  { value: 'plus', label: 'MOVA Plus' },
+                ]
+              : []),
             { value: 'feed', label: 'Activity feed' },
           ]}
           onValue={(next) => {

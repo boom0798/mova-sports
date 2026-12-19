@@ -9,7 +9,7 @@ Steps marked **Jom** need the owner's own accounts, payments or signature, so on
 
 1. **App icon.** `assets/icon.png` and `assets/adaptive-icon.png` are missing on `main` (see `MISSING_ASSETS.md`). Merge pull request #2 (wave icon) or restore the original files. Without them no phone build can run.
 2. **Which features ship first.** Pick the draft pull requests to merge before the first release.
-3. **Paid features.** Payments are not connected. Store reviewers reject purchase buttons that do not work, and Apple requires its own in-app purchase for digital items such as MOVA Plus. The safest first release hides MOVA Plus, checkout, tickets, court payments, shop checkout and downpayments until a payment provider is live.
+3. **Paid features: hidden (decided 19 December 2026).** MOVA Plus, checkout, race tickets, courts and court booking, the shop, paid sessions and downpayments are hidden unless a build sets `EXPO_PUBLIC_PAID_FEATURES=on` (see `src/domain/features.ts`). Turn them on only once a payment provider is live, and with Apple's in-app purchase for MOVA Plus.
 4. **App id.** `app.mova.social` is used for iOS and Android. It cannot be changed after the first upload.
 5. **Support email, legal name and minimum age.** Put them in `src/legal/legal.json` (`contactEmail`, `operator`, `minimumAge`). The privacy policy, terms and deletion page read them.
 6. **The 10% downpayment commission** (inside the downpayment or added on top), once payments go live.

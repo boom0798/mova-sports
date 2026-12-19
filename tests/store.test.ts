@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import app from '../app.json';
 import eas from '../eas.json';
 import { storeProblems } from '../app.config';
@@ -45,5 +45,32 @@ describe('store readiness', () => {
     expect(PRIVACY.sections.map((item) => item.heading)).toEqual(expect.arrayContaining(['What you give us', 'Who we share it with', 'Your rights']));
     expect(TERMS.sections.flatMap((item) => item.body).join(' ')).toMatch(/no tolerance for objectionable content/);
     expect(DELETE_ACCOUNT.sections[0]?.body[0]).toMatch(/type DELETE/);
+  });
+});
+
+describe('paid features stay hidden for the first store release', () => {
+  it('is off unless a build turns it on', async () => {
+    const { PAID_FEATURES } = await import('../src/domain/features');
+    expect(PAID_FEATURES).toBe(false);
+  });
+
+  it.each([
+    'app/(main)/checkout.tsx',
+    'app/(main)/plus.tsx',
+    'app/(main)/race/[id].tsx',
+    'app/(main)/product/[slug].tsx',
+    'app/(main)/court/[id].tsx',
+    'app/(main)/venues.tsx',
+    'app/(main)/owner.tsx',
+    'app/(main)/(tabs)/shop.tsx',
+    'app/(main)/(tabs)/courts.tsx',
+  ])('%s sends people Home while hidden', (file) => {
+    expect(readFileSync(file, 'utf8')).toMatch(/export default paidOnly\(/);
+  });
+
+  it('never sends a session RSVP to checkout while hidden', () => {
+    const source = readFileSync('app/(main)/event/[id].tsx', 'utf8');
+    expect(source).toMatch(/if \(PAID_FEATURES && item\.pricingType !== 'free'/);
+    expect(readFileSync('app/(main)/create.tsx', 'utf8')).toMatch(/pricingType: PAID_FEATURES \? pricingType : 'free'/);
   });
 });

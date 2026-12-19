@@ -10,6 +10,7 @@ import { useApp } from '../../src/state/AppContext';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, CitySwitch, EmptyState, ErrorState, Field, LoadingState, Screen, Select } from '../../src/ui/components';
 import { colors, text, heading } from '../../src/ui/theme';
+import { paidOnly } from '../../src/ui/paidOnly';
 
 const HOURS = Array.from({ length: 25 }, (_, hour) => ({ value: String(hour), label: hour === 24 ? '12:00 AM (midnight)' : hourLabel(hour) }));
 
@@ -30,7 +31,7 @@ function blank(city: City): Draft {
   return { name: '', city, sports: [], address: '', blurb: '', price: '', pricingType: 'per_hour', openHour: '6', closeHour: '22' };
 }
 
-export default function OwnerDashboard() {
+function OwnerDashboard() {
   const { api, user, epoch, mode, city } = useApp();
   const venues = useQuery(() => api.listVenues(), [epoch, user?.id]);
   const bookings = useQuery(
@@ -338,3 +339,5 @@ const styles = StyleSheet.create({
   message: { ...text(14, '600', colors.link) },
   error: { ...text(14, '600', colors.danger) },
 });
+
+export default paidOnly(OwnerDashboard);

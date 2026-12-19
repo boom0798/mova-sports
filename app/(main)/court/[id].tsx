@@ -13,8 +13,9 @@ import { Button, EmptyState, ErrorState, Icon, LoadingState, Screen, Select } fr
 import { PressScale } from '../../../src/ui/motion';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { colors, text, heading, glow, kicker } from '../../../src/ui/theme';
+import { paidOnly } from '../../../src/ui/paidOnly';
 
-export default function CourtScreen() {
+function CourtScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { api, user, epoch } = useApp();
   const { requireAuth } = useAuthGate();
@@ -175,3 +176,5 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   summaryText: { ...text(15, '700'), flex: 1 },
 });
+
+export default paidOnly(CourtScreen);

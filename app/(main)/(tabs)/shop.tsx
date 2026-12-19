@@ -8,8 +8,9 @@ import { useQuery } from '../../../src/state/useQuery';
 import { Button, Field, QueryStatus, Screen } from '../../../src/ui/components';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { colors, shopDisplay, text } from '../../../src/ui/theme';
+import { paidOnly } from '../../../src/ui/paidOnly';
 
-export default function Shop() {
+function Shop() {
   const { api, user, epoch } = useApp();
   const shop = useQuery(() => api.getShop(), [epoch, user?.id]);
   const products = useQuery(() => api.listProducts(), [epoch, user?.id]);
@@ -202,3 +203,5 @@ const styles = StyleSheet.create({
   swatchOn: { borderColor: colors.text, borderWidth: 2 },
   admin: { padding: 16, gap: 8 },
 });
+
+export default paidOnly(Shop);

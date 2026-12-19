@@ -6,8 +6,9 @@ import { useApp } from '../../../src/state/AppContext';
 import { useQuery } from '../../../src/state/useQuery';
 import { Button, EmptyState, QueryStatus, Screen, Select } from '../../../src/ui/components';
 import { colors, text, heading } from '../../../src/ui/theme';
+import { paidOnly } from '../../../src/ui/paidOnly';
 
-export default function RaceScreen() {
+function RaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { api } = useApp();
   const races = useQuery(() => api.listRaces(), [id]);
@@ -62,3 +63,5 @@ const styles = StyleSheet.create({
   price: { ...heading(28) },
   note: { ...text(14, '500', colors.muted) },
 });
+
+export default paidOnly(RaceScreen);
