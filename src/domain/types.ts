@@ -16,6 +16,8 @@ export type Visibility = 'public' | 'members' | 'private';
 export type CommunityRole = 'owner' | 'moderator' | 'member';
 export type ReactionKind = 'cheer' | 'hype' | 'respect' | 'heart' | 'clap' | 'trophy';
 export type SkillLevel = 'all' | 'beginner' | 'intermediate' | 'competitive';
+export type GroupKind = 'club' | 'team' | 'organization';
+export type JoinPolicy = 'open' | 'request';
 export type PostKind = 'note' | 'activity' | 'invite';
 export type AccountType = 'player' | 'court_owner';
 export type ModerationStatus = 'visible' | 'hidden';
@@ -96,6 +98,18 @@ export interface Community {
   sport: Sport;
   description: string;
   bannerUrl: string | null;
+  /** Where the group usually meets: the usual pick-up point, start, court or venue. */
+  homeBase: string | null;
+  /** When the group usually meets, in the organizer's words, like "Saturdays, 5:00 AM". */
+  schedule: string | null;
+  /** Who the group suits. */
+  level: SkillLevel;
+  /** A club anyone into the sport can join, a team with a roster, or an organization like a company or school. */
+  kind: GroupKind;
+  /** Open groups take anyone. Request groups have an owner or moderator approve each person. */
+  joinPolicy: JoinPolicy;
+  /** True when the viewer has asked to join and is waiting for an answer. */
+  requested: boolean;
   createdBy: string;
   createdAt: string;
   memberCount: number;
@@ -254,6 +268,12 @@ export interface CreateCommunityInput {
   city: City;
   sport: Sport;
   description: string;
+  homeBase?: string | null;
+  schedule?: string | null;
+  level?: SkillLevel;
+  bannerUrl?: string | null;
+  kind?: GroupKind;
+  joinPolicy?: JoinPolicy;
 }
 
 export interface ProfilePatch {

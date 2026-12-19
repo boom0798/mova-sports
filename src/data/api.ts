@@ -57,7 +57,13 @@ export interface MovaApi {
   getCommunity(id: string): Promise<Community | null>;
   listMembers(communityId: string): Promise<Member[]>;
   createCommunity(input: CreateCommunityInput): Promise<Community>;
-  joinCommunity(id: string): Promise<void>;
+  /** Joins an open group, or asks to join a group that approves members. Resolves to what happened. */
+  joinCommunity(id: string): Promise<'joined' | 'requested'>;
+  /** People waiting to join. Owners and moderators only. */
+  listJoinRequests(communityId: string): Promise<Post['author'][]>;
+  answerJoinRequest(communityId: string, userId: string, approve: boolean): Promise<void>;
+  /** Takes back the viewer's own request to join. */
+  cancelJoinRequest(communityId: string): Promise<void>;
   leaveCommunity(id: string): Promise<void>;
   setMemberRole(communityId: string, userId: string, role: CommunityRole | 'remove'): Promise<void>;
   listEvents(filter: { city: City | 'all'; sport: Sport | 'all'; when: 'upcoming' | 'past' }): Promise<EventItem[]>;

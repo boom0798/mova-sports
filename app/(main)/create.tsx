@@ -1,28 +1,49 @@
 import { PAID_FEATURES } from '../../src/domain/features';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import type { ComponentProps } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { hourLabel, nextDays } from '../../src/domain/courts';
 import { downpaymentSplit } from '../../src/domain/fees';
 import { destinationLabel, formatPhp, meetLabel } from '../../src/domain/invites';
 import { PRICING_OPTIONS, type PricingType } from '../../src/domain/pricing';
-import { SPORT_LABEL } from '../../src/domain/sports';
 import { TIMEZONES, parseWallInput } from '../../src/domain/time';
-import { SPORTS, type City, type Sport } from '../../src/domain/types';
+import { type City, type Post, type Sport } from '../../src/domain/types';
 import { useApp } from '../../src/state/AppContext';
 import { useAuthGate } from '../../src/state/AuthGate';
 import { useQuery } from '../../src/state/useQuery';
 import { Button, CitySwitch, Field, Screen, Select } from '../../src/ui/components';
-import { PhotoField } from '../../src/ui/photo';
-import { colors, text } from '../../src/ui/theme';
+import { FeedCard } from '../../src/ui/feed';
+import { ChipRow, ChoiceCard, FormSection, PhotoTile, PreviewFrame, SportPicker } from '../../src/ui/form';
+import { colors, heading, text } from '../../src/ui/theme';
 
 type Kind = 'post' | 'invite' | 'event' | 'activity';
 
-const KINDS: { value: Kind; label: string }[] = [
-  { value: 'invite', label: 'Invite people to join me' },
-  { value: 'event', label: 'Host an event' },
-  { value: 'post', label: 'Share a post' },
-  { value: 'activity', label: 'Log an activity' },
+const KINDS: { value: Kind; label: string; body: string; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
+  { value: 'invite', label: 'Invite people', body: 'Ask for company on a run, hike or game.', icon: 'hand-right' },
+  { value: 'event', label: 'Host a session', body: 'Set spots and a waitlist for a group session.', icon: 'calendar' },
+  { value: 'post', label: 'Share a post', body: 'An update for your city or your group.', icon: 'chatbubble-ellipses' },
+  { value: 'activity', label: 'Log an activity', body: 'A run, hike or game you did.', icon: 'stopwatch' },
+];
+
+const SPOT_PRESETS: { value: string; label: string }[] = [
+  { value: '', label: 'No limit' },
+  { value: '4', label: '4' },
+  { value: '6', label: '6' },
+  { value: '8', label: '8' },
+  { value: '12', label: '12' },
+  { value: '20', label: '20' },
+  { value: 'custom', label: 'Other' },
+];
+
+const CAPACITY_PRESETS: { value: string; label: string }[] = [
+  { value: '8', label: '8' },
+  { value: '12', label: '12' },
+  { value: '16', label: '16' },
+  { value: '24', label: '24' },
+  { value: '40', label: '40' },
+  { value: 'custom', label: 'Other' },
 ];
 
 const TIMES = Array.from({ length: 36 }, (_, index) => {
@@ -33,6 +54,11 @@ const TIMES = Array.from({ length: 36 }, (_, index) => {
     label: half ? hourLabel(hour).replace(':00', ':30') : hourLabel(hour),
   };
 });
+
+const QUICK_TIMES = ['05:00', '06:00', '07:00', '17:00', '18:00', '19:00'].map((value) => ({
+  value,
+  label: TIMES.find((item) => item.value === value)?.label ?? value,
+}));
 
 const HELP: Record<Kind, string> = {
   invite: 'Ask for company. Say what you are doing, when, and where to meet. People nearby can join with one tap, and you are told who is coming.',
@@ -86,6 +112,8 @@ export default function Create() {
   const [destination, setDestination] = useState('');
   const [spotLimit, setSpotLimit] = useState('');
   const [downpayment, setDownpayment] = useState('');
+  const [spotPreset, setSpotPreset] = useState('');
+  const [capacityPreset, setCapacityPreset] = useState('12');
   const [communityId, setCommunityId] = useState('none');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -131,8 +159,8 @@ export default function Create() {
                 communityId: community,
                 coverUrl: media || null,
                 format,
-                pricePhp: pricingType !== 'free' && price.trim() ? Number(price) : null,
-                pricingType,
+                pricePhp: PAID_FEATURES && pricingType !== 'free' && price.trim() ? Number(price) : null,
+                pricingType: PAID_FEATURES ? pricingType : 'free',
                 durationMinutes: minutes.trim() ? Number(minutes) : null,
               })
               .then((event) => `/(main)/event/${event.id}`)
@@ -168,94 +196,187 @@ export default function Create() {
   }
 
   const timed = kind === 'invite' || kind === 'event';
+  const preview = kind === 'event' ? null : previewPost();
+
+  function previewPost(): Post {
+    const me = user!;
+    const when = (() => {
+      try {
+        return parseWallInput(`${day} ${time}`, 'Asia/Manila').toISOString();
+      } catch {
+        return null;
+      }
+    })();
+    return {
+      id: 'preview',
+      authorId: me.id,
+      communityId: community,
+      city,
+      sport,
+      body: body.trim() || (kind === 'invite' ? 'Say what you plan to do, the pace or level, and who is welcome.' : 'What happened?'),
+      kind: kind === 'activity' ? 'activity' : kind === 'invite' ? 'invite' : 'note',
+      distanceKm: kind === 'activity' && distance.trim() ? Number(distance) || null : null,
+      durationMinutes: kind === 'activity' && minutes.trim() ? Number(minutes) || null : null,
+      mapLat: null,
+      mapLng: null,
+      inviteAt: kind === 'invite' ? when : null,
+      invitePlace: place.trim() || null,
+      inviteDestination: kind === 'invite' ? destination.trim() || null : null,
+      spotLimit: kind === 'invite' && spotLimit.trim() ? Number(spotLimit) || null : null,
+      downpaymentPhp: PAID_FEATURES && kind === 'invite' && downpayment.trim() ? Number(downpayment) || null : null,
+      joinCount: 0,
+      joined: false,
+      communityName: mine.find((item) => item.id === community)?.name ?? null,
+      moderationStatus: 'visible',
+      createdAt: new Date().toISOString(),
+      media: media ? [{ id: 'preview', url: media }] : [],
+      author: { id: me.id, displayName: me.displayName, username: me.username, avatarColor: me.avatarColor, isDemo: me.isDemo, city: me.city, avatarUrl: me.avatarUrl, coverUrl: me.coverUrl },
+      commentCount: 0,
+      reactions: { cheer: 0, hype: 0, respect: 0, heart: 0, clap: 0, trophy: 0 },
+      myReaction: null,
+    };
+  }
+
+  const dayChips = days.map((item, index) => ({ value: item.value, label: index === 0 ? 'Today' : index === 1 ? 'Tomorrow' : shortDay(item.value) }));
+  let step = 0;
+  const next = () => (step += 1);
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
-        <Select label="What would you like to do?" value={kind} options={KINDS} onValue={(next) => setKind(next as Kind)} />
-        <Text style={styles.help}>{HELP[kind]}</Text>
-        <Text style={styles.rowLabel}>City</Text>
-        <CitySwitch city={city} onChange={setCity} />
-        <Select
-          label="Sport"
-          value={sport}
-          options={SPORTS.map((item) => ({ value: item, label: SPORT_LABEL[item] }))}
-          onValue={(next) => setSport(next as Sport)}
-        />
-        {kind === 'event' ? <Field label="Event name" value={title} onChangeText={setTitle} placeholder="Sunday easy 5K" /> : null}
-        {kind === 'activity' ? (
-          <>
-            <Field label="Distance (km)" keyboardType="decimal-pad" value={distance} onChangeText={setDistance} />
-            <Field label="Minutes" keyboardType="number-pad" value={minutes} onChangeText={setMinutes} />
-          </>
-        ) : null}
-        <Field
-          label={kind === 'invite' ? 'What is the plan?' : kind === 'post' ? 'What’s happening?' : 'Details'}
-          placeholder={kind === 'invite' ? 'Say what you plan to do, the pace or level, and who is welcome.' : undefined}
-          value={body}
-          onChangeText={setBody}
-          multiline
-          style={styles.area}
-        />
+        <Text style={styles.kicker}>Create</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          What do you want to do?
+        </Text>
+        <View style={styles.kinds}>
+          {KINDS.map((item) => (
+            <ChoiceCard key={item.value} icon={item.icon} title={item.label} body={item.body} selected={kind === item.value} onPress={() => setKind(item.value)} compact />
+          ))}
+          <ChoiceCard icon="people" title="Start a group" body="A club, team or organization with its own members." onPress={() => router.push(`/(main)/community/new?sport=${sport}`)} compact />
+        </View>
+
+        <FormSection step={next()} title="Sport and city">
+          <SportPicker value={sport} onChange={setSport} />
+          <CitySwitch city={city} onChange={setCity} />
+        </FormSection>
+
+        <FormSection step={next()} title={kind === 'invite' ? 'The plan' : kind === 'event' ? 'About the session' : kind === 'activity' ? 'Your activity' : 'Your post'} hint={HELP[kind]}>
+          {kind === 'event' ? <Field label="Session name" value={title} onChangeText={setTitle} placeholder="Sunday easy 5K" /> : null}
+          {kind === 'activity' ? (
+            <View style={styles.pair}>
+              <View style={styles.flex}>
+                <Field label="Distance (km)" keyboardType="decimal-pad" value={distance} onChangeText={setDistance} placeholder="5.2" />
+              </View>
+              <View style={styles.flex}>
+                <Field label="Minutes" keyboardType="number-pad" value={minutes} onChangeText={setMinutes} placeholder="34" />
+              </View>
+            </View>
+          ) : null}
+          <Field
+            label={kind === 'invite' ? 'What is the plan?' : kind === 'post' ? 'What’s happening?' : 'Details'}
+            placeholder={kind === 'invite' ? 'Say what you plan to do, the pace or level, and who is welcome.' : undefined}
+            value={body}
+            onChangeText={setBody}
+            multiline
+            style={styles.area}
+          />
+        </FormSection>
+
         {timed ? (
-          <>
-            <Select label="Day" value={day} options={days} onValue={setDay} />
-            <Select label="Time" value={time} options={TIMES} onValue={setTime} />
+          <FormSection step={next()} title="When">
+            <ChipRow label="Day" options={dayChips} value={day} onChange={setDay} scroll />
+            <ChipRow label="Popular times" options={QUICK_TIMES} value={QUICK_TIMES.some((item) => item.value === time) ? time : null} onChange={setTime} scroll />
+            <Select label="Or pick a time" value={time} options={TIMES} onValue={setTime} />
+            {kind === 'event' ? (
+              <Select
+                label="Timezone"
+                value={zone}
+                options={TIMEZONES.map((item) => ({ value: item, label: item === 'Asia/Manila' ? 'Philippine time (PHT)' : item }))}
+                onValue={(value) => setZone(value as (typeof TIMEZONES)[number])}
+              />
+            ) : null}
+          </FormSection>
+        ) : null}
+
+        <FormSection step={next()} title="Where" hint={kind === 'invite' ? 'Shown large on the post so nobody has to ask.' : kind === 'event' ? undefined : 'Optional.'}>
+          {timed ? (
             <Field label={kind === 'invite' ? meetLabel(sport) : 'Place'} value={place} onChangeText={setPlace} placeholder={MEET_HINT[sport]} />
-          </>
-        ) : null}
-        {kind === 'invite' && destinationLabel(sport) ? (
-          <Field label={`${destinationLabel(sport)} (optional)`} value={destination} onChangeText={setDestination} placeholder={sport === 'hiking' ? 'Which trail or peak' : 'The loop or distance you will run'} />
-        ) : null}
+          ) : (
+            <Field label="Location (optional)" value={place} onChangeText={setPlace} placeholder={kind === 'activity' ? 'Where you trained, like the coast road' : 'Where this happened'} />
+          )}
+          {kind === 'invite' && destinationLabel(sport) ? (
+            <Field label={`${destinationLabel(sport)} (optional)`} value={destination} onChangeText={setDestination} placeholder={sport === 'hiking' ? 'Which trail or peak' : 'The loop or distance you will run'} />
+          ) : null}
+          {kind === 'event' ? <Field label="Address" value={address} onChangeText={setAddress} /> : null}
+        </FormSection>
+
         {kind === 'invite' ? (
-          <>
-            <Field label="Spot limit (optional)" keyboardType="number-pad" value={spotLimit} onChangeText={setSpotLimit} placeholder="20" />
-            <Text style={styles.help}>People see how many spots are taken, like 15/20. Leave it empty for no limit.</Text>
+          <FormSection step={next()} title="Spots" hint="People see how many spots are taken, like 15/20.">
+            <ChipRow options={SPOT_PRESETS} value={spotPreset} onChange={(value) => {
+                setSpotPreset(value);
+                setSpotLimit(value === 'custom' ? '' : value);
+              }} />
+            {spotPreset === 'custom' ? <Field label="How many spots" keyboardType="number-pad" value={spotLimit} onChangeText={setSpotLimit} placeholder="15" /> : null}
             {PAID_FEATURES ? (
               <>
                 <Field label="Downpayment to secure a spot (optional, ₱)" keyboardType="number-pad" value={downpayment} onChangeText={setDownpayment} placeholder="200" />
                 <Text style={styles.help}>{downpaymentHelp(downpayment)}</Text>
               </>
             ) : null}
-          </>
+          </FormSection>
         ) : null}
-        {kind === 'post' || kind === 'activity' ? (
-          <Field label="Location (optional)" value={place} onChangeText={setPlace} placeholder={kind === 'activity' ? 'Where you trained, like the coast road' : 'Where this happened'} />
-        ) : null}
+
         {kind === 'event' ? (
-          <>
-            <Select
-              label="Timezone"
-              value={zone}
-              options={TIMEZONES.map((item) => ({ value: item, label: item === 'Asia/Manila' ? 'Philippine time (PHT)' : item }))}
-              onValue={(next) => setZone(next as (typeof TIMEZONES)[number])}
-            />
-            <Field label="Address" value={address} onChangeText={setAddress} />
-            <Field label="Capacity" keyboardType="number-pad" value={capacity} onChangeText={setCapacity} />
+          <FormSection step={next()} title="Spots and format">
+            <ChipRow label="Capacity" options={CAPACITY_PRESETS} value={capacityPreset} onChange={(value) => {
+                setCapacityPreset(value);
+                setCapacity(value === 'custom' ? '' : value);
+              }} />
+            {capacityPreset === 'custom' ? <Field label="Capacity" keyboardType="number-pad" value={capacity} onChangeText={setCapacity} placeholder="30" /> : null}
             <Field label="Format (doubles, 6v6, easy)" value={format} onChangeText={setFormat} />
-            <Select
-              label="Pricing"
-              value={pricingType}
-              options={PRICING_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
-              onValue={(next) => setPricingType(next as PricingType)}
-            />
-            {pricingType === 'free' ? null : <Field label="Price in PHP" keyboardType="number-pad" value={price} onChangeText={setPrice} />}
-            <Field label="Length in minutes" keyboardType="number-pad" value={minutes} onChangeText={setMinutes} />
-          </>
+            <Field label="Length in minutes" keyboardType="number-pad" value={minutes} onChangeText={setMinutes} placeholder="90" />
+            {PAID_FEATURES ? (
+              <>
+                <Select
+                  label="Pricing"
+                  value={pricingType}
+                  options={PRICING_OPTIONS.map((option) => ({ value: option.value, label: option.label }))}
+                  onValue={(value) => setPricingType(value as PricingType)}
+                />
+                {pricingType === 'free' ? null : <Field label="Price in PHP" keyboardType="number-pad" value={price} onChangeText={setPrice} />}
+              </>
+            ) : null}
+          </FormSection>
         ) : null}
-        {kind === 'activity' ? null : <PhotoField value={media} onChange={setMedia} />}
-        <Select
-          label={kind === 'invite' ? 'Post it for a group (optional)' : 'Group'}
-          value={communityId}
-          options={[{ value: 'none', label: 'No group, just me' }, ...mine.map((item) => ({ value: item.id, label: item.name }))]}
-          onValue={setCommunityId}
-        />
+
+        {kind === 'activity' ? null : (
+          <FormSection step={next()} title={kind === 'event' ? 'Cover photo' : 'Photo'}>
+            <PhotoTile value={media} onChange={setMedia} />
+          </FormSection>
+        )}
+
+        <FormSection step={next()} title="Post it for a group" hint={mine.length === 0 ? 'Join or start a group to post for it.' : 'Optional. Members see it first.'}>
+          <ChipRow
+            options={[{ value: 'none', label: 'Just me', icon: 'person-outline' }, ...mine.map((item) => ({ value: item.id, label: item.name, icon: 'people-outline' as const }))]}
+            value={communityId}
+            onChange={setCommunityId}
+            scroll
+          />
+        </FormSection>
+
+        {preview ? (
+          <PreviewFrame>
+            <FeedCard post={preview} viewerId={null} />
+          </PreviewFrame>
+        ) : null}
+
         {error ? (
           <Text accessibilityRole="alert" style={styles.error}>
             {error}
           </Text>
         ) : null}
         <Button
-          label={busy ? 'Saving…' : kind === 'event' ? 'Create event' : kind === 'activity' ? 'Log activity' : kind === 'invite' ? 'Post invite' : 'Post'}
+          label={busy ? 'Saving…' : kind === 'event' ? 'Create session' : kind === 'activity' ? 'Log activity' : kind === 'invite' ? 'Post invite' : 'Post'}
           disabled={busy}
           onPress={submit}
         />
@@ -264,10 +385,20 @@ export default function Create() {
   );
 }
 
+function shortDay(value: string): string {
+  const [year, month, date] = value.split('-').map(Number) as [number, number, number];
+  const at = new Date(Date.UTC(year, month - 1, date, 12));
+  return new Intl.DateTimeFormat('en-PH', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(at);
+}
+
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 12, paddingBottom: 40 },
-  help: { ...text(14, '500', colors.muted), lineHeight: 20, marginTop: -8 },
-  rowLabel: { ...text(13, '600', colors.muted), marginBottom: -6 },
+  content: { padding: 16, gap: 14, paddingBottom: 48 },
+  kicker: { ...text(13, '800', colors.orangeText), letterSpacing: 1.2, textTransform: 'uppercase' },
+  title: { ...heading(30) },
+  kinds: { gap: 8 },
+  pair: { flexDirection: 'row', gap: 10 },
+  flex: { flex: 1 },
+  help: { ...text(13, '500', colors.muted), lineHeight: 18 },
   area: { minHeight: 100, textAlignVertical: 'top' },
   error: { ...text(14, '600', colors.danger) },
 });

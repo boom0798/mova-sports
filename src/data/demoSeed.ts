@@ -1,7 +1,7 @@
 import { addDay, courtToday, slotStart } from '../domain/courts';
 import { addDays } from '../domain/time';
 import { emptyMoney } from './moneyDemo';
-import type { City, CommunityRole, Profile, ReactionKind, Report, Sport } from '../domain/types';
+import type { City, CommunityRole, GroupKind, JoinPolicy, Profile, ReactionKind, Report, SkillLevel, Sport } from '../domain/types';
 import type { RsvpRow } from '../domain/rsvp';
 
 export interface DemoAccount {
@@ -17,6 +17,11 @@ export interface DemoCommunity {
   sport: Sport;
   description: string;
   bannerUrl?: string | null;
+  homeBase?: string | null;
+  schedule?: string | null;
+  level?: SkillLevel;
+  kind?: GroupKind;
+  joinPolicy?: JoinPolicy;
   createdBy: string;
   createdAt: string;
 }
@@ -134,6 +139,8 @@ export interface DemoDb {
   blocks: { blockerId: string; blockedId: string }[];
   communities: DemoCommunity[];
   members: DemoMember[];
+  /** People waiting for an owner or moderator to let them into a group. */
+  joinRequests?: { communityId: string; userId: string; createdAt: string }[];
   posts: DemoPost[];
   comments: DemoComment[];
   reactions: DemoReaction[];
@@ -454,7 +461,55 @@ export function buildDemo(now = new Date()): DemoDb {
     },
   ];
 
+  // Where and when each sample group meets. Every group is a sample.
+  const details: Record<string, Partial<DemoCommunity>> = {
+    'com-davao-pb': { homeBase: "People's Park courts", schedule: 'Weekdays, 6:00 AM', level: 'all' },
+    'com-tagum-run': { homeBase: 'Tagum City Plaza, flagpole side', schedule: 'Wednesdays, 7:00 PM', level: 'beginner' },
+    'com-apo': { homeBase: 'Davao Ecoland terminal', schedule: 'Saturdays, 4:30 AM', level: 'intermediate' },
+    'com-gym': { homeBase: 'Covered court by the river', schedule: 'Fridays, 6:00 PM', level: 'all' },
+    'com-tagum-hike': { homeBase: 'Tagum Overland Terminal, main gate', schedule: 'Saturdays, 5:00 AM', level: 'beginner' },
+  };
+  for (const group of communities) Object.assign(group, details[group.id] ?? {});
+  communities.push(
+    {
+      id: 'com-davao-ballers',
+      name: 'Davao Ballers',
+      city: 'davao',
+      sport: 'basketball',
+      description: 'A sample league team. We train twice a week and play the city league on Sundays. Ask to join and come to a practice first.',
+      homeBase: 'Covered court by the river',
+      schedule: 'Tuesdays and Thursdays, 7:00 PM',
+      level: 'competitive',
+      kind: 'team',
+      joinPolicy: 'request',
+      createdBy: 'demo-carlo',
+      createdAt: addDays(now, -20, 9, 0),
+      bannerUrl: 'sample:ball',
+    },
+    {
+      id: 'com-office-runners',
+      name: 'Riverside Office Runners',
+      city: 'davao',
+      sport: 'running',
+      description: 'A sample company running organization. Staff and families run together after work and sign up for fun runs as one group.',
+      homeBase: 'Riverside office lobby',
+      schedule: 'Mondays and Thursdays, 6:00 PM',
+      level: 'all',
+      kind: 'organization',
+      joinPolicy: 'request',
+      createdBy: 'demo-maya',
+      createdAt: addDays(now, -12, 9, 0),
+      bannerUrl: 'sample:park',
+    },
+  );
+
   const members: DemoMember[] = [
+    { communityId: 'com-davao-ballers', userId: 'demo-carlo', role: 'owner' },
+    { communityId: 'com-davao-ballers', userId: 'demo-nilo', role: 'member' },
+    { communityId: 'com-davao-ballers', userId: 'demo-omar', role: 'member' },
+    { communityId: 'com-office-runners', userId: 'demo-maya', role: 'owner' },
+    { communityId: 'com-office-runners', userId: 'demo-liza', role: 'moderator' },
+    { communityId: 'com-office-runners', userId: 'demo-jen', role: 'member' },
     { communityId: 'com-davao-pb', userId: 'demo-maya', role: 'owner' },
     { communityId: 'com-davao-pb', userId: 'demo-liza', role: 'moderator' },
     { communityId: 'com-davao-pb', userId: 'demo-nilo', role: 'member' },
@@ -1155,6 +1210,10 @@ export function buildDemo(now = new Date()): DemoDb {
     reports,
     ...emptyMoney(),
     venueBookings: seedBookings(now),
+    joinRequests: [
+      { communityId: 'com-office-runners', userId: 'demo-rico', createdAt: addDays(now, -1, 18, 0) },
+      { communityId: 'com-davao-ballers', userId: 'demo-faith', createdAt: addDays(now, -1, 20, 0) },
+    ],
     postJoins: [
       { postId: 'post-invite-run', userId: 'demo-bea' },
       { postId: 'post-invite-run', userId: 'demo-paolo' },

@@ -1,3 +1,4 @@
+import { groupProblem } from '../domain/groups';
 import { courtProblem, daySlots, hoursLabel, slotKey, type CourtBooking } from '../domain/courts';
 import { planPush, type PushDecision } from '../domain/push';
 import { validatePost } from '../domain/validate';
@@ -23,6 +24,8 @@ import type {
   RsvpPerson,
   SignUpInput,
   Sport,
+  SkillLevel,
+  GroupKind,
 } from '../domain/types';
 import { MovaError, type MovaApi } from './api';
 import { getSupabase } from './supabaseClient';
@@ -482,6 +485,8 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
     },
     async createCommunity(input) {
       const id = await userId();
+      const problem = groupProblem(input);
+      if (problem) throw new MovaError(problem);
       const { data, error } = await supabase
         .from('communities')
         .insert({
@@ -489,6 +494,11 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
           city: input.city,
           sport: input.sport,
           description: input.description.trim(),
+          home_base: input.homeBase?.trim() || null,
+          schedule: input.schedule?.trim() || null,
+          level: input.level ?? 'all',
+          kind: input.kind ?? 'club',
+          join_policy: input.joinPolicy ?? 'open',
           created_by: id,
         })
         .select('*')
@@ -497,6 +507,7 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       const communityId = text(data as Row, 'id');
       const { error: memberError } = await supabase.from('community_members').insert({ community_id: communityId, user_id: id, role: 'owner' });
       if (memberError) fail(memberError, 'The community exists but you were not added as owner.');
+      if (input.bannerUrl) await api.setCommunityBanner(communityId, input.bannerUrl);
       onMutate?.();
       const community = await api.getCommunity(communityId);
       if (!community) throw new MovaError('Community created but not readable yet.');
@@ -504,9 +515,17 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
     },
     async joinCommunity(id) {
       const user = await userId();
+      const { data: group } = await supabase.from('communities').select('join_policy').eq('id', id).maybeSingle();
+      if (group && text(group as Row, 'join_policy') === 'request') {
+        const { error: requestError } = await supabase.from('community_requests').insert({ community_id: id, user_id: user });
+        if (requestError && !requestError.message.toLowerCase().includes('duplicate')) fail(requestError, 'Could not send your request.');
+        onMutate?.();
+        return 'requested';
+      }
       const { error } = await supabase.from('community_members').insert({ community_id: id, user_id: user, role: 'member' });
       if (error && !error.message.toLowerCase().includes('duplicate')) fail(error, 'Could not join.');
       onMutate?.();
+      return 'joined';
     },
     async leaveCommunity(id) {
       const user = await userId();
@@ -515,6 +534,26 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
         const { error: deleteError } = await supabase.from('community_members').delete().eq('community_id', id).eq('user_id', user);
         if (deleteError) fail(error, 'Could not leave.');
       }
+      onMutate?.();
+    },
+    async listJoinRequests(communityId) {
+      const { data, error } = await supabase
+        .from('community_requests')
+        .select('person:profiles!community_requests_user_id_fkey ( id, display_name, username, avatar_color, avatar_url, is_demo, city )')
+        .eq('community_id', communityId)
+        .order('created_at', { ascending: true });
+      if (error) fail(error, 'Could not load requests.');
+      return asRows(data).map((row) => authorFrom((row.person as Row) ?? null));
+    },
+    async answerJoinRequest(communityId, memberId, approve) {
+      const { error } = await supabase.rpc('answer_join_request', { p_community: communityId, p_user: memberId, p_approve: approve });
+      if (error) fail(error, 'Could not answer that request.');
+      onMutate?.();
+    },
+    async cancelJoinRequest(communityId) {
+      const user = await userId();
+      const { error } = await supabase.from('community_requests').delete().eq('community_id', communityId).eq('user_id', user);
+      if (error) fail(error, 'Could not take back your request.');
       onMutate?.();
     },
     async setMemberRole(communityId, memberId, role) {
@@ -1124,6 +1163,11 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       const { data } = await supabase.from('community_members').select('role').eq('community_id', id).eq('user_id', myId).maybeSingle();
       if (data) myRole = text(data as Row, 'role') as CommunityRole;
     }
+    let requested = false;
+    if (myId && !myRole && text(row, 'join_policy') === 'request') {
+      const { data } = await supabase.from('community_requests').select('user_id').eq('community_id', id).eq('user_id', myId).maybeSingle();
+      requested = Boolean(data);
+    }
     return {
       id,
       name: text(row, 'name'),
@@ -1131,6 +1175,12 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       sport: text(row, 'sport') as Sport,
       description: text(row, 'description'),
       bannerUrl: text(row, 'banner_url') || null,
+      homeBase: text(row, 'home_base') || null,
+      schedule: text(row, 'schedule') || null,
+      level: (['beginner', 'intermediate', 'competitive'].includes(text(row, 'level')) ? text(row, 'level') : 'all') as SkillLevel,
+      kind: (['team', 'organization'].includes(text(row, 'kind')) ? text(row, 'kind') : 'club') as GroupKind,
+      joinPolicy: text(row, 'join_policy') === 'request' ? 'request' : 'open',
+      requested,
       createdBy: text(row, 'created_by'),
       createdAt: text(row, 'created_at'),
       memberCount: count ?? 0,
