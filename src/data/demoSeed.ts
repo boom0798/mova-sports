@@ -40,6 +40,9 @@ export interface DemoPost {
   kind?: 'note' | 'activity' | 'invite';
   inviteAt?: string | null;
   invitePlace?: string | null;
+  inviteDestination?: string | null;
+  spotLimit?: number | null;
+  downpaymentPhp?: number | null;
   distanceKm?: number | null;
   durationMinutes?: number | null;
   mapLat?: number | null;
@@ -154,7 +157,8 @@ export interface DemoDb {
   shopProducts: import('./moneyDemo').ShopProduct[];
   shop: import('./moneyDemo').ShopFront;
   venueBookings: import('./moneyDemo').DemoVenueBooking[];
-  postJoins: { postId: string; userId: string }[];
+  /** paidPhp is the downpayment a player paid to secure the spot (demo only, no money moves). */
+  postJoins: { postId: string; userId: string; paidPhp?: number | null }[];
 }
 
 function person(input: {
@@ -562,6 +566,7 @@ export function buildDemo(now = new Date()): DemoDb {
       durationMinutes: 34,
       mapLat: 7.0656,
       mapLng: 125.6081,
+      invitePlace: 'Coastal road, Davao City',
     },
     {
       id: 'post-activity-kenji',
@@ -578,6 +583,7 @@ export function buildDemo(now = new Date()): DemoDb {
       durationMinutes: 150,
       mapLat: 7.0464,
       mapLng: 125.4412,
+      invitePlace: 'Mt. Apo foothills trailhead',
     },
     {
       id: 'post-invite-run',
@@ -592,6 +598,8 @@ export function buildDemo(now = new Date()): DemoDb {
       kind: 'invite',
       inviteAt: addDays(now, 1, 5, 30),
       invitePlace: 'Tagum City Plaza, flagpole side',
+      inviteDestination: '3K plaza loop',
+      spotLimit: 8,
     },
     {
       id: 'post-club-run',
@@ -610,13 +618,16 @@ export function buildDemo(now = new Date()): DemoDb {
       communityId: 'com-tagum-hike',
       city: 'tagum',
       sport: 'hiking',
-      body: 'Looking for four more joiners for a morning ridge hike. About three hours on the trail, shared ride from Tagum, back before lunch. Sample plan, so check the event page for the fee.',
+      body: 'Looking for more joiners for a morning ridge hike. About three hours on the trail, shared ride from Tagum, back before lunch. The downpayment holds your seat in the van. Sample plan.',
       moderationStatus: 'visible',
       createdAt: addDays(now, -1, 9, 45),
       media: [{ id: 'media-hike-joiners', url: 'sample:hike' }],
       kind: 'invite',
       inviteAt: addDays(now, 5, 5, 0),
       invitePlace: 'Tagum Overland Terminal, main gate',
+      inviteDestination: 'Ridge trail, sample route',
+      spotLimit: 20,
+      downpaymentPhp: 200,
     },
     {
       id: 'post-pb-tagum',
@@ -1147,7 +1158,8 @@ export function buildDemo(now = new Date()): DemoDb {
     postJoins: [
       { postId: 'post-invite-run', userId: 'demo-bea' },
       { postId: 'post-invite-run', userId: 'demo-paolo' },
-      { postId: 'post-hike-joiners', userId: 'demo-amina' },
+      // The ridge hike has 13 of 20 spots taken and every joiner paid the sample downpayment. Demo only.
+      ...['amina', 'bea', 'carlo', 'faith', 'omar', 'jen', 'migs', 'maya', 'liza', 'kenji', 'rico', 'nilo', 'rosa'].map((name) => ({ postId: 'post-hike-joiners', userId: `demo-${name}`, paidPhp: 200 })),
     ],
   };
 }

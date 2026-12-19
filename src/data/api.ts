@@ -47,7 +47,8 @@ export interface MovaApi {
   listPostsByAuthor(authorId: string): Promise<Post[]>;
   getPost(id: string): Promise<Post | null>;
   createPost(input: CreatePostInput): Promise<Post>;
-  toggleJoinPost(postId: string): Promise<boolean>;
+  /** Join or leave an invite. When the invite asks for a downpayment, pass that amount as confirmPhp to show the player agreed to it. */
+  toggleJoinPost(postId: string, confirmPhp?: number): Promise<boolean>;
   listPostJoiners(postId: string): Promise<Post['author'][]>;
   react(postId: string, kind: ReactionKind): Promise<void>;
   listComments(postId: string): Promise<Comment[]>;

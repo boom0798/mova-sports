@@ -1,7 +1,10 @@
+import { PAID_FEATURES } from '../../src/domain/features';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { hourLabel, nextDays } from '../../src/domain/courts';
+import { downpaymentSplit } from '../../src/domain/fees';
+import { destinationLabel, formatPhp, meetLabel } from '../../src/domain/invites';
 import { PRICING_OPTIONS, type PricingType } from '../../src/domain/pricing';
 import { SPORT_LABEL } from '../../src/domain/sports';
 import { TIMEZONES, parseWallInput } from '../../src/domain/time';
@@ -38,6 +41,24 @@ const HELP: Record<Kind, string> = {
   activity: 'A run, hike, or game you did. Type the km yourself, or import a GPX from your watch on Profile. This is self-logged, not a verified race result.',
 };
 
+const MEET_HINT: Record<Sport, string> = {
+  hiking: 'Where the ride leaves, like Tagum Overland Terminal',
+  running: 'Where the run starts, like the plaza flagpole',
+  pickleball: 'Which court',
+  basketball: 'Which court',
+  zumba: 'Which venue',
+  step_dance: 'Which venue',
+};
+
+function downpaymentHelp(raw: string): string {
+  const amount = Number(raw);
+  if (!raw.trim() || !Number.isFinite(amount) || amount <= 0) {
+    return 'Players pay this to hold their spot. MOVA keeps 10% of each downpayment. Leave it empty for free joining.';
+  }
+  const split = downpaymentSplit(amount);
+  return `Each player pays ${formatPhp(split.downpayment)}. You get ${formatPhp(split.organizerGets)} and MOVA keeps ${formatPhp(split.commission)} (10%).`;
+}
+
 export default function Create() {
   const params = useLocalSearchParams<{ kind?: string }>();
   const { api, user, city: selectedCity } = useApp();
@@ -62,6 +83,9 @@ export default function Create() {
   const [place, setPlace] = useState('');
   const [address, setAddress] = useState('');
   const [capacity, setCapacity] = useState('12');
+  const [destination, setDestination] = useState('');
+  const [spotLimit, setSpotLimit] = useState('');
+  const [downpayment, setDownpayment] = useState('');
   const [communityId, setCommunityId] = useState('none');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -123,7 +147,10 @@ export default function Create() {
                 distanceKm: kind === 'activity' && distance.trim() ? Number(distance) : null,
                 durationMinutes: kind === 'activity' && minutes.trim() ? Number(minutes) : null,
                 inviteAt: kind === 'invite' ? when : null,
-                invitePlace: kind === 'invite' ? place : null,
+                invitePlace: place.trim() ? place : null,
+                inviteDestination: kind === 'invite' && destination.trim() ? destination : null,
+                spotLimit: kind === 'invite' && spotLimit.trim() ? Number(spotLimit) : null,
+                downpaymentPhp: PAID_FEATURES && kind === 'invite' && downpayment.trim() ? Number(downpayment) : null,
               })
               .then((post) => (kind === 'invite' ? `/(main)/post/${post.id}` : 'back'));
     } catch (reason) {
@@ -173,8 +200,26 @@ export default function Create() {
           <>
             <Select label="Day" value={day} options={days} onValue={setDay} />
             <Select label="Time" value={time} options={TIMES} onValue={setTime} />
-            <Field label={kind === 'invite' ? 'Where to meet' : 'Place'} value={place} onChangeText={setPlace} placeholder="Tagum City Plaza, flagpole side" />
+            <Field label={kind === 'invite' ? meetLabel(sport) : 'Place'} value={place} onChangeText={setPlace} placeholder={MEET_HINT[sport]} />
           </>
+        ) : null}
+        {kind === 'invite' && destinationLabel(sport) ? (
+          <Field label={`${destinationLabel(sport)} (optional)`} value={destination} onChangeText={setDestination} placeholder={sport === 'hiking' ? 'Which trail or peak' : 'The loop or distance you will run'} />
+        ) : null}
+        {kind === 'invite' ? (
+          <>
+            <Field label="Spot limit (optional)" keyboardType="number-pad" value={spotLimit} onChangeText={setSpotLimit} placeholder="20" />
+            <Text style={styles.help}>People see how many spots are taken, like 15/20. Leave it empty for no limit.</Text>
+            {PAID_FEATURES ? (
+              <>
+                <Field label="Downpayment to secure a spot (optional, ₱)" keyboardType="number-pad" value={downpayment} onChangeText={setDownpayment} placeholder="200" />
+                <Text style={styles.help}>{downpaymentHelp(downpayment)}</Text>
+              </>
+            ) : null}
+          </>
+        ) : null}
+        {kind === 'post' || kind === 'activity' ? (
+          <Field label="Location (optional)" value={place} onChangeText={setPlace} placeholder={kind === 'activity' ? 'Where you trained, like the coast road' : 'Where this happened'} />
         ) : null}
         {kind === 'event' ? (
           <>

@@ -10,6 +10,8 @@ export const moneyConfig = {
   plusMonthlyPhp: 99,
   earlyAccessMinutes: 120,
   partnerCode: 'MOVAPLUS10',
+  /** MOVA's share of a downpayment that secures a spot on an invite post. Taken out of the downpayment, not added on top. */
+  downpaymentCommission: 0.1,
 };
 
 export interface Quote {
@@ -29,4 +31,20 @@ export function bookingQuote(subtotalPhp: number, config = moneyConfig): Quote {
 
 export function organizerPayout(quote: Quote): number {
   return quote.subtotal;
+}
+
+export interface DownpaymentSplit {
+  /** What the player pays to secure a spot. */
+  downpayment: number;
+  /** MOVA's commission, taken out of the downpayment. */
+  commission: number;
+  /** What the organizer receives for that spot. */
+  organizerGets: number;
+}
+
+/** A downpayment of ₱200 at 10% gives MOVA ₱20 and the organizer ₱180. The player pays ₱200, nothing on top. */
+export function downpaymentSplit(downpaymentPhp: number, config = moneyConfig): DownpaymentSplit {
+  const downpayment = Math.max(0, Math.round(downpaymentPhp));
+  const commission = Math.round(downpayment * config.downpaymentCommission);
+  return { downpayment, commission, organizerGets: downpayment - commission };
 }

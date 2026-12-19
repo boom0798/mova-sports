@@ -183,7 +183,7 @@ export default function Home() {
             onAuthor={() => router.push(`/(main)/user/${post.authorId}`)}
             onCommunity={post.communityId ? () => router.push(`/(main)/community/${post.communityId}`) : undefined}
             onCheer={() => requireAuth(() => void act(post.id, () => api.react(post.id, 'heart')))}
-            onJoin={() => requireAuth(() => void act(post.id, () => api.toggleJoinPost(post.id)))}
+            onJoin={(confirmPhp) => requireAuth(() => void act(post.id, () => api.toggleJoinPost(post.id, confirmPhp)))}
           />
         ))}
       </ScrollView>

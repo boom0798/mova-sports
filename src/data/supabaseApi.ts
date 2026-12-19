@@ -148,6 +148,9 @@ function mapPost(row: Row, myId: string | null): Post {
     mapLng: typeof row.map_lng === 'number' ? row.map_lng : null,
     inviteAt: text(row, 'invite_at') || null,
     invitePlace: text(row, 'invite_place') || null,
+    inviteDestination: text(row, 'invite_destination') || null,
+    spotLimit: typeof row.spot_limit === 'number' ? row.spot_limit : null,
+    downpaymentPhp: typeof row.downpayment_php === 'number' ? row.downpayment_php : null,
     joinCount: joins.length,
     joined: Boolean(myId && joins.some((item) => text(item, 'user_id') === myId)),
     communityName: community ? text(community, 'name') || null : null,
@@ -196,7 +199,7 @@ function mapBooking(row: Row): CourtBooking {
 
 const POST_SELECT = `
   id, author_id, community_id, city, sport, body, moderation_status, created_at,
-  kind, distance_km, duration_minutes, map_lat, map_lng, invite_at, invite_place,
+  kind, distance_km, duration_minutes, map_lat, map_lng, invite_at, invite_place, invite_destination, spot_limit, downpayment_php,
   author:profiles!posts_author_id_fkey ( id, display_name, username, avatar_color, avatar_url, cover_url, is_demo, city ),
   community:communities ( name ),
   media:post_media ( id, url, sort ),
@@ -359,7 +362,10 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
           map_lat: input.mapLat ?? null,
           map_lng: input.mapLng ?? null,
           invite_at: input.kind === 'invite' ? input.inviteAt ?? null : null,
-          invite_place: input.kind === 'invite' ? input.invitePlace?.trim() ?? null : null,
+          invite_place: input.invitePlace?.trim() || null,
+          invite_destination: input.kind === 'invite' ? input.inviteDestination?.trim() || null : null,
+          spot_limit: input.kind === 'invite' ? input.spotLimit ?? null : null,
+          downpayment_php: input.kind === 'invite' ? input.downpaymentPhp ?? null : null,
         })
         .select('id')
         .single();
@@ -376,7 +382,7 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       if (!post) throw new MovaError('The post was created but could not be read back.');
       return post;
     },
-    async toggleJoinPost(postId) {
+    async toggleJoinPost(postId, confirmPhp) {
       const id = await userId();
       const { data: existing } = await supabase.from('post_joins').select('post_id').eq('post_id', postId).eq('user_id', id).maybeSingle();
       if (existing) {
@@ -385,8 +391,14 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
         onMutate?.();
         return false;
       }
+      const { data: target } = await supabase.from('posts').select('downpayment_php').eq('id', postId).maybeSingle();
+      if (target && typeof (target as Row).downpayment_php === 'number') {
+        // No payment provider is connected yet, so a spot that needs a downpayment cannot be secured outside the demo.
+        throw new MovaError('Downpayments are not live yet, so this spot cannot be secured here.');
+      }
+      void confirmPhp;
       const { error } = await supabase.from('post_joins').insert({ post_id: postId, user_id: id });
-      if (error) throw new MovaError('You cannot join that invite. It may be your own, or the time has passed.');
+      if (error) throw new MovaError('You cannot join that invite. It may be your own, the time has passed, or every spot is taken.');
       onMutate?.();
       return true;
     },
