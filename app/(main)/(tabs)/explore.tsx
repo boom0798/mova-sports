@@ -1,3 +1,4 @@
+import { GroupKindBadge } from '../../../src/ui/groups';
 import { router } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CITY_LABEL, SPORT_LABEL } from '../../../src/domain/sports';
@@ -35,15 +36,16 @@ export default function Explore() {
             <Card key={community.id} onPress={() => router.push(`/(main)/community/${community.id}`)} label={community.name}>
               <View style={styles.row}>
                 <Text style={styles.name}>{community.name}</Text>
-                <Pill label={community.myRole ? community.myRole : 'Open'} />
+                <Pill label={community.myRole ? community.myRole : community.requested ? 'Requested' : community.joinPolicy === 'request' ? 'Ask to join' : 'Open'} />
               </View>
               <Text style={styles.meta}>
                 {CITY_LABEL[community.city]} · {SPORT_LABEL[community.sport]} · {community.memberCount} members
               </Text>
               <Text style={styles.body}>{community.description}</Text>
-              {community.myRole ? null : (
+              {community.kind !== 'club' ? <GroupKindBadge kind={community.kind} /> : null}
+              {community.myRole || community.requested ? null : (
                 <Button
-                  label="Join"
+                  label={community.joinPolicy === 'request' ? 'Ask to join' : 'Join'}
                   onPress={() => requireAuth(() => void api.joinCommunity(community.id).then(() => communities.reload()))}
                 />
               )}

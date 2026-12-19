@@ -1,3 +1,5 @@
+import { normalizeFraming } from '../domain/framing';
+import { groupProblem } from '../domain/groups';
 import { attendanceBoard, type AttendanceMark, type BoardPerson } from '../domain/rankings';
 import { idempotencyKey, planPush } from '../domain/push';
 import { applyRsvp, cancelRsvp, type RsvpRow } from '../domain/rsvp';
@@ -400,7 +402,7 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
         body: input.body.trim(),
         moderationStatus: 'visible',
         createdAt: new Date().toISOString(),
-        media: input.mediaUrl ? [{ id: `media-${db.nonce}`, url: input.mediaUrl }] : [],
+        media: input.mediaUrl ? [{ id: `media-${db.nonce}`, url: input.mediaUrl, framing: normalizeFraming(input.mediaFraming) }] : [],
         kind: input.kind ?? 'note',
         distanceKm: input.distanceKm ?? null,
         durationMinutes: input.durationMinutes ?? null,
@@ -523,8 +525,8 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
     },
     async createCommunity(input: CreateCommunityInput) {
       const me = session();
-      if (input.name.trim().length < 3) throw new MovaError('Name the community.');
-      if (input.description.trim().length < 8) throw new MovaError('Say what people do together.');
+      const problem = groupProblem(input);
+      if (problem) throw new MovaError(problem);
       db.nonce += 1;
       const community = {
         id: `com-${db.nonce}`,
@@ -532,6 +534,12 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
         city: input.city,
         sport: input.sport,
         description: input.description.trim(),
+        homeBase: input.homeBase?.trim() || null,
+        schedule: input.schedule?.trim() || null,
+        level: input.level ?? 'all',
+        kind: input.kind ?? 'club',
+        joinPolicy: input.joinPolicy ?? 'open',
+        bannerUrl: input.bannerUrl || null,
         createdBy: me.id,
         createdAt: new Date().toISOString(),
       };
@@ -542,9 +550,50 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
     },
     async joinCommunity(id) {
       const me = session();
-      if (!db.communities.some((item) => item.id === id)) throw new MovaError('That community is gone.');
-      if (db.members.some((row) => row.communityId === id && row.userId === me.id)) return;
+      const group = db.communities.find((item) => item.id === id);
+      if (!group) throw new MovaError('That group is gone.');
+      if (db.members.some((row) => row.communityId === id && row.userId === me.id)) return 'joined';
+      if ((group.joinPolicy ?? 'open') === 'request') {
+        db.joinRequests = db.joinRequests ?? [];
+        if (!db.joinRequests.some((row) => row.communityId === id && row.userId === me.id)) {
+          db.joinRequests.push({ communityId: id, userId: me.id, createdAt: new Date().toISOString() });
+          for (const manager of db.members.filter((row) => row.communityId === id && (row.role === 'owner' || row.role === 'moderator'))) {
+            notify(manager.userId, 'community', `${me.displayName} asked to join ${group.name}`, 'Open the group to answer.', `request:${id}:${me.id}`);
+          }
+          persist();
+        }
+        return 'requested';
+      }
       db.members.push({ communityId: id, userId: me.id, role: 'member' });
+      persist();
+      return 'joined';
+    },
+    async listJoinRequests(communityId) {
+      const me = session();
+      if (!managesCommunity(me.id, communityId) && !me.isSteward) return [];
+      return (db.joinRequests ?? [])
+        .filter((row) => row.communityId === communityId)
+        .map((row) => db.profiles.find((item) => item.id === row.userId && !item.deletedAt))
+        .filter((profile): profile is Profile => Boolean(profile))
+        .map(authorOf);
+    },
+    async answerJoinRequest(communityId, userId, approve) {
+      const me = session();
+      if (!managesCommunity(me.id, communityId) && !me.isSteward) throw new MovaError('Only an owner or moderator can answer requests.');
+      const requests = db.joinRequests ?? [];
+      const index = requests.findIndex((row) => row.communityId === communityId && row.userId === userId);
+      if (index < 0) throw new MovaError('That request is no longer open.');
+      requests.splice(index, 1);
+      if (approve && !db.members.some((row) => row.communityId === communityId && row.userId === userId)) {
+        db.members.push({ communityId, userId, role: 'member' });
+        const group = db.communities.find((item) => item.id === communityId);
+        notify(userId, 'community', `You are in ${group?.name ?? 'the group'}`, 'Your request to join was accepted.', `join:${communityId}:${userId}`);
+      }
+      persist();
+    },
+    async cancelJoinRequest(communityId) {
+      const me = session();
+      db.joinRequests = (db.joinRequests ?? []).filter((row) => !(row.communityId === communityId && row.userId === me.id));
       persist();
     },
     async leaveCommunity(id) {
@@ -1302,6 +1351,12 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
       sport: item.sport,
       description: item.description,
       bannerUrl: item.bannerUrl ?? null,
+      homeBase: item.homeBase ?? null,
+      schedule: item.schedule ?? null,
+      level: item.level ?? 'all',
+      kind: item.kind ?? 'club',
+      joinPolicy: item.joinPolicy ?? 'open',
+      requested: Boolean(me && (db.joinRequests ?? []).some((row) => row.communityId === item.id && row.userId === me.id)),
       createdBy: item.createdBy,
       createdAt: item.createdAt,
       memberCount: db.members.filter((row) => row.communityId === item.id).length,

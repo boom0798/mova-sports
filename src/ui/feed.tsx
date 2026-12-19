@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatWhen } from '../domain/time';
 import type { Post } from '../domain/types';
-import { RemoteImage } from './meetups';
+import { FramedPhoto } from './framedPhoto';
 import { colors, text, kicker, heading, lift } from './theme';
 import { PressScale } from './motion';
 import { PostCover, onPhoto } from './postCover';
@@ -82,7 +82,7 @@ export function FeedCard({
               {post.durationMinutes ? `${post.durationMinutes} min` : ''} · self-logged
             </Text>
           ) : null}
-          {post.media[0]?.url ? <RemoteImage url={post.media[0].url} style={styles.photo} label="Post photo" /> : null}
+          {post.media[0]?.url ? <FramedPhoto url={post.media[0].url} framing={post.media[0].framing} style={styles.photo} label="Post photo" /> : null}
         </Pressable>
         {post.kind === 'invite' ? <InviteJoin post={post} mine={mine} past={past} busy={busy} onJoin={onJoin} /> : null}
         <View style={styles.foot}>

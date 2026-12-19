@@ -10,6 +10,7 @@ import { useAuthGate } from '../../../src/state/AuthGate';
 import { useQuery } from '../../../src/state/useQuery';
 import { Button, CitySwitch, EmptyState, ErrorState, LoadingState, Screen, Select, Wordmark } from '../../../src/ui/components';
 import { FeedCard } from '../../../src/ui/feed';
+import { GroupKindBadge } from '../../../src/ui/groups';
 import { RemoteImage } from '../../../src/ui/meetups';
 import { TicketCard } from '../../../src/ui/ticket';
 import { Banner } from '../../../src/ui/banner';
@@ -125,7 +126,12 @@ export default function Home() {
 
         {openClubs.length > 0 ? (
           <View style={styles.block}>
-            <Text style={styles.section}>Groups looking for people</Text>
+            <View style={styles.sectionHead}>
+              <Text style={styles.section}>Groups looking for people</Text>
+              <Text accessibilityRole="link" style={styles.link} onPress={() => requireAuth(() => router.push('/(main)/community/new'))}>
+                Start one
+              </Text>
+            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
               {openClubs.map((club) => (
                 <View key={club.id} style={styles.club}>
@@ -134,7 +140,14 @@ export default function Home() {
                     accessibilityLabel={`${club.name}, ${club.memberCount} members`}
                     onPress={() => router.push(`/(main)/community/${club.id}`)}
                   >
-                    <RemoteImage url={club.bannerUrl} style={styles.clubPhoto} label={`${club.name} banner`} />
+                    <View>
+                      <RemoteImage url={club.bannerUrl} style={styles.clubPhoto} label={`${club.name} banner`} />
+                      {club.kind !== 'club' ? (
+                        <View style={styles.clubKind}>
+                          <GroupKindBadge kind={club.kind} onPhoto />
+                        </View>
+                      ) : null}
+                    </View>
                     <View style={styles.clubBody}>
                       <Text style={styles.eventTitle} numberOfLines={1}>{club.name}</Text>
                       <Text style={styles.meta}>
@@ -144,10 +157,10 @@ export default function Home() {
                   </Pressable>
                   <View style={styles.clubJoin}>
                     <Button
-                      label="Join"
+                      label={club.requested ? 'Request sent' : club.joinPolicy === 'request' ? 'Ask to join' : 'Join'}
                       tone="soft"
-                      accessibilityLabel={`Join ${club.name}`}
-                      disabled={busy === club.id}
+                      accessibilityLabel={`${club.joinPolicy === 'request' ? 'Ask to join' : 'Join'} ${club.name}`}
+                      disabled={busy === club.id || club.requested}
                       onPress={() => requireAuth(() => void act(club.id, () => api.joinCommunity(club.id)))}
                     />
                   </View>
@@ -216,6 +229,7 @@ const styles = StyleSheet.create({
   meta: { ...text(13, '500', colors.muted), lineHeight: 18 },
   club: { width: 210, backgroundColor: colors.bgRaised, borderRadius: 22, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   clubPhoto: { width: '100%', height: 84 },
+  clubKind: { position: 'absolute', left: 8, top: 8 },
   clubBody: { paddingHorizontal: 12, paddingTop: 10, gap: 3 },
   clubJoin: { padding: 12, paddingTop: 8 },
   shuffle: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
