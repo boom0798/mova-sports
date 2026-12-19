@@ -57,3 +57,24 @@ The store app must connect to a real backend, not the demo data.
 
 1. Fill the age rating questionnaires (both stores ask about user content, chat and meeting people).
 2. Submit for review. Apple usually answers within a few days; Google's first review can take longer.
+
+## 8. Protecting MOVA from being copied
+
+AI tools can rebuild a simple app from its public pages in minutes. These steps make MOVA much harder to copy and give you legal ground if someone does.
+
+In the code (this pull request and the ones it names):
+- Prices, payment checks, waitlists and joins are decided on the server, not in the app. #3 and #6 move the remaining payment checks to the server and make private data (push tokens, home pins, check-in codes) readable only by their owner; merge them before launch.
+- Only the public anon key is in the app. Service keys stay in Supabase function secrets.
+- The web build has no source maps, and MOVA's own code has no debug logging.
+- Paid features are hidden in the app. Once #3 is merged, the checkout function also refuses simulated payments unless a test project turns them on.
+- Lists ask for at most 200 rows.
+- The terms forbid copying, scraping or rebuilding the app, and the legal pages and Settings show a copyright notice. `LICENSE` says the code is proprietary.
+- The preview site's `robots.txt` asks AI crawlers not to read it.
+
+Steps for Jom:
+1. **Make the GitHub repository private.** It is public now, so anyone can download the whole app. GitHub, repository Settings, Danger Zone, Change visibility. Private repositories on the free plan get a monthly allowance of GitHub Actions minutes, which the checks and screenshot runs use.
+2. **Supabase row cap.** In the Supabase dashboard, API settings, set Max rows to 200 so nobody can download a whole table in one request.
+3. **Deploy only the functions you need.** While paid features are hidden, deploy `delete-account` and `push`, and leave `checkout` and `payment-webhook` undeployed.
+4. **Trademark the name.** Search the IPOPHL trademark database for "MOVA" in your classes first, then file. The name is short and may already be taken in some classes.
+5. **Keep your history.** Dated commits on GitHub are your record of when you built each part. Keep the repository, even after making it private.
+6. **Test it yourself now and then.** Give a fresh AI chat only the preview site's address and ask it to rebuild the app. Anything it copies easily is worth moving to the server.

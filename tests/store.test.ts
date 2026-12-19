@@ -74,3 +74,23 @@ describe('paid features stay hidden for the first store release', () => {
     expect(readFileSync('app/(main)/create.tsx', 'utf8')).toMatch(/pricingType: PAID_FEATURES \? pricingType : 'free'/);
   });
 });
+
+describe('protecting the app from copying', () => {
+  it('forbids copying in the terms and shows a copyright notice', async () => {
+    const { TERMS, copyrightLine } = await import('../src/legal/content');
+    expect(TERMS.sections.flatMap((item) => item.body).join(' ')).toMatch(/do not copy, rebuild or resell the app/);
+    expect(copyrightLine(2026)).toMatch(/^© 2026 MOVA\. All rights reserved\./);
+    expect(readFileSync('LICENSE', 'utf8')).toMatch(/All rights reserved/);
+  });
+
+  it('asks AI crawlers to stay off the preview site', () => {
+    const robots = readFileSync('public/robots.txt', 'utf8');
+    for (const bot of ['GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot']) expect(robots).toContain(`User-agent: ${bot}`);
+  });
+
+  it('caps how many rows a list asks for', () => {
+    const source = readFileSync('src/data/supabaseApi.ts', 'utf8');
+    expect(source).toMatch(/const LIST_CAP = 200;/);
+    expect(source.match(/\.limit\(LIST_CAP\)/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+});

@@ -20,6 +20,11 @@ export function contactLine(): string {
 
 export const LEGAL = legal;
 
+/** The notice shown at the foot of the legal pages and in Settings. */
+export function copyrightLine(year = new Date().getFullYear()): string {
+  return `© ${year} ${legal.operator}. All rights reserved. MOVA and the wave mark are ${legal.operator}’s brand.`;
+}
+
 export const PRIVACY: LegalDoc = {
   title: 'Privacy policy',
   intro: `This policy explains what ${legal.appName} collects, why, who it is shared with and how to delete it. ${legal.appName} is run by ${legal.operator} in ${legal.country}. Last updated ${legal.updated}.`,
@@ -89,7 +94,14 @@ export const TERMS: LegalDoc = {
       body: [
         'There is no tolerance for objectionable content or abusive users. Do not post or send anything that is hateful, harassing, threatening, sexual, violent, illegal, or that shares someone else’s private information.',
         'Do not impersonate others, spam, sell things that are not allowed, or try to break or misuse the app.',
+        'Do not copy, scrape or bulk-download MOVA’s content or data, and do not copy, rebuild or resell the app, its design or its code, by hand or with automated tools or AI, without written permission.',
         'You can report any post or player, and block anyone. We review reports, remove content that breaks these rules, and may suspend or remove accounts that do.',
+      ],
+    },
+    {
+      heading: 'Ours',
+      body: [
+        `The MOVA app, its name, wave mark, design and code belong to ${legal.operator}. You may use the app; you may not copy it.`,
       ],
     },
     {
