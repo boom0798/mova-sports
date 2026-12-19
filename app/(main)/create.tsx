@@ -1,3 +1,4 @@
+import { PAID_FEATURES } from '../../src/domain/features';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
@@ -149,7 +150,7 @@ export default function Create() {
                 invitePlace: place.trim() ? place : null,
                 inviteDestination: kind === 'invite' && destination.trim() ? destination : null,
                 spotLimit: kind === 'invite' && spotLimit.trim() ? Number(spotLimit) : null,
-                downpaymentPhp: kind === 'invite' && downpayment.trim() ? Number(downpayment) : null,
+                downpaymentPhp: PAID_FEATURES && kind === 'invite' && downpayment.trim() ? Number(downpayment) : null,
               })
               .then((post) => (kind === 'invite' ? `/(main)/post/${post.id}` : 'back'));
     } catch (reason) {
@@ -209,8 +210,12 @@ export default function Create() {
           <>
             <Field label="Spot limit (optional)" keyboardType="number-pad" value={spotLimit} onChangeText={setSpotLimit} placeholder="20" />
             <Text style={styles.help}>People see how many spots are taken, like 15/20. Leave it empty for no limit.</Text>
-            <Field label="Downpayment to secure a spot (optional, ₱)" keyboardType="number-pad" value={downpayment} onChangeText={setDownpayment} placeholder="200" />
-            <Text style={styles.help}>{downpaymentHelp(downpayment)}</Text>
+            {PAID_FEATURES ? (
+              <>
+                <Field label="Downpayment to secure a spot (optional, ₱)" keyboardType="number-pad" value={downpayment} onChangeText={setDownpayment} placeholder="200" />
+                <Text style={styles.help}>{downpaymentHelp(downpayment)}</Text>
+              </>
+            ) : null}
           </>
         ) : null}
         {kind === 'post' || kind === 'activity' ? (

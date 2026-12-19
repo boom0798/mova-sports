@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { PAID_FEATURES } from '../domain/features';
 import { downpaymentSplit } from '../domain/fees';
 import { destinationLabel, formatPhp, meetLabel, spots } from '../domain/invites';
 import type { Post } from '../domain/types';
@@ -67,7 +68,9 @@ export function InviteJoin({
   const split = downpayment ? downpaymentSplit(downpayment) : null;
   const host = post.author.displayName.split(' ')[0] ?? post.author.displayName;
   const fill = count.limit ? Math.min(count.joined / count.limit, 1) : 0;
-  const canJoin = !mine && !past && (post.joined || !count.full);
+  // While paid features are hidden, an invite that asks for a downpayment shows its spots but cannot be joined here.
+  const waitingOnPayments = Boolean(split) && !PAID_FEATURES && !post.joined;
+  const canJoin = !mine && !past && !waitingOnPayments && (post.joined || !count.full);
 
   function press() {
     if (post.joined) {
@@ -119,7 +122,9 @@ export function InviteJoin({
       {split && !mine ? (
         <View style={styles.payRow}>
           <Ionicons name="shield-checkmark" size={16} color={colors.limeInk} />
-          <Text style={styles.payText}>{formatPhp(split.downpayment)} downpayment secures your spot</Text>
+          <Text style={styles.payText}>
+            {waitingOnPayments ? 'Joining with a downpayment opens soon in MOVA' : `${formatPhp(split.downpayment)} downpayment secures your spot`}
+          </Text>
         </View>
       ) : null}
       {split && mine ? (
