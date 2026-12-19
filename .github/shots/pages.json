@@ -1,0 +1,5 @@
+{"email":"maya_santos@demo.mova.app","pages":[
+ {"name":"1-crop","path":"/create?kind=post","upload":"assets/samples/hike.jpg","scroll":1100,"wait":1500},
+ {"name":"2-crop-square","path":"/create?kind=post","upload":"assets/samples/hike.jpg","click":["Square","Zoom in","Zoom in"],"scroll":1100,"wait":800},
+ {"name":"3-preview","path":"/create?kind=post","upload":"assets/samples/hike.jpg","click":["Square","Zoom in","Zoom in"],"scroll":2400,"wait":800}
+]}
