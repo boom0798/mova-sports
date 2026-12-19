@@ -1,3 +1,6 @@
+import { DEFAULT_POST_FRAMING, POST_SHAPES, type PhotoFraming } from '../../src/domain/framing';
+import { CropEditor } from '../../src/ui/cropEditor';
+import { assetUri } from '../../src/ui/images';
 import { PAID_FEATURES } from '../../src/domain/features';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -102,6 +105,7 @@ export default function Create() {
   const [sport, setSport] = useState<Sport>(user?.sports[0] ?? 'running');
   const [body, setBody] = useState('');
   const [media, setMedia] = useState('');
+  const [framing, setFraming] = useState<PhotoFraming | null>(null);
   const [title, setTitle] = useState('');
   const [day, setDay] = useState(days[1]?.value ?? days[0]?.value ?? '');
   const [time, setTime] = useState('06:00');
@@ -171,6 +175,7 @@ export default function Create() {
                 body,
                 communityId: community,
                 mediaUrl: media || null,
+                mediaFraming: media && adjustable ? framing : null,
                 kind: kind === 'activity' ? 'activity' : kind === 'invite' ? 'invite' : 'note',
                 distanceKm: kind === 'activity' && distance.trim() ? Number(distance) : null,
                 durationMinutes: kind === 'activity' && minutes.trim() ? Number(minutes) : null,
@@ -196,6 +201,7 @@ export default function Create() {
   }
 
   const timed = kind === 'invite' || kind === 'event';
+  const adjustable = kind === 'post' || kind === 'invite';
   const preview = kind === 'event' ? null : previewPost();
 
   function previewPost(): Post {
@@ -229,12 +235,17 @@ export default function Create() {
       communityName: mine.find((item) => item.id === community)?.name ?? null,
       moderationStatus: 'visible',
       createdAt: new Date().toISOString(),
-      media: media ? [{ id: 'preview', url: media }] : [],
+      media: media ? [{ id: 'preview', url: media, framing: adjustable ? framing : null }] : [],
       author: { id: me.id, displayName: me.displayName, username: me.username, avatarColor: me.avatarColor, isDemo: me.isDemo, city: me.city, avatarUrl: me.avatarUrl, coverUrl: me.coverUrl },
       commentCount: 0,
       reactions: { cheer: 0, hype: 0, respect: 0, heart: 0, clap: 0, trophy: 0 },
       myReaction: null,
     };
+  }
+
+  function choosePhoto(url: string) {
+    setMedia(url);
+    setFraming(url ? { ...DEFAULT_POST_FRAMING } : null);
   }
 
   const dayChips = days.map((item, index) => ({ value: item.value, label: index === 0 ? 'Today' : index === 1 ? 'Tomorrow' : shortDay(item.value) }));
@@ -351,7 +362,28 @@ export default function Create() {
 
         {kind === 'activity' ? null : (
           <FormSection step={next()} title={kind === 'event' ? 'Cover photo' : 'Photo'}>
-            <PhotoTile value={media} onChange={setMedia} />
+            {media && adjustable ? (
+              <>
+                <CropEditor
+                  source={assetUri(media)}
+                  aspect={(framing ?? DEFAULT_POST_FRAMING).aspect}
+                  zoom={(framing ?? DEFAULT_POST_FRAMING).zoom}
+                  offset={{ x: (framing ?? DEFAULT_POST_FRAMING).offsetX, y: (framing ?? DEFAULT_POST_FRAMING).offsetY }}
+                  onOffset={(next) => setFraming({ ...(framing ?? DEFAULT_POST_FRAMING), offsetX: next.x, offsetY: next.y })}
+                  onZoom={(next) => setFraming({ ...(framing ?? DEFAULT_POST_FRAMING), zoom: next })}
+                />
+                <ChipRow
+                  label="Shape"
+                  options={POST_SHAPES.map((item) => ({ value: item.value, label: item.label }))}
+                  value={String((framing ?? DEFAULT_POST_FRAMING).aspect)}
+                  onChange={(value) => setFraming({ ...(framing ?? DEFAULT_POST_FRAMING), aspect: Number(value), offsetX: 0, offsetY: 0 })}
+                  scroll
+                />
+                <Button label="Remove photo" tone="ghost" onPress={() => choosePhoto('')} />
+              </>
+            ) : (
+              <PhotoTile value={media} onChange={choosePhoto} hint={adjustable ? 'After you pick it, drag and zoom to frame it.' : undefined} />
+            )}
           </FormSection>
         )}
 

@@ -1,3 +1,4 @@
+import { framingColumns, framingFromColumns } from '../domain/framing';
 import { groupProblem } from '../domain/groups';
 import { courtProblem, daySlots, hoursLabel, slotKey, type CourtBooking } from '../domain/courts';
 import { planPush, type PushDecision } from '../domain/push';
@@ -131,7 +132,7 @@ function mapPost(row: Row, myId: string | null): Post {
   const reactions = asRows(row.reactions);
   const comments = asRows(row.comments);
   const media = asRows(row.media)
-    .map((item) => ({ id: text(item, 'id'), url: text(item, 'url'), sort: Number(item.sort ?? 0) }))
+    .map((item) => ({ id: text(item, 'id'), url: text(item, 'url'), sort: Number(item.sort ?? 0), framing: framingFromColumns(item) }))
     .sort((a, b) => a.sort - b.sort);
   const mine = reactions.find((item) => text(item, 'user_id') === myId);
   const joins = asRows(row.joins);
@@ -159,7 +160,7 @@ function mapPost(row: Row, myId: string | null): Post {
     communityName: community ? text(community, 'name') || null : null,
     moderationStatus: (text(row, 'moderation_status') || 'visible') as Post['moderationStatus'],
     createdAt: text(row, 'created_at'),
-    media: media.filter((item) => item.url).map(({ id, url }) => ({ id, url })),
+    media: media.filter((item) => item.url).map(({ id, url, framing }) => ({ id, url, framing })),
     author: authorFrom((row.author as Row) ?? null),
     commentCount: comments.length,
       reactions: {
@@ -205,7 +206,7 @@ const POST_SELECT = `
   kind, distance_km, duration_minutes, map_lat, map_lng, invite_at, invite_place, invite_destination, spot_limit, downpayment_php,
   author:profiles!posts_author_id_fkey ( id, display_name, username, avatar_color, avatar_url, cover_url, is_demo, city ),
   community:communities ( name ),
-  media:post_media ( id, url, sort ),
+  media:post_media ( id, url, sort, crop_aspect, crop_zoom, crop_offset_x, crop_offset_y ),
   comments ( id ),
   reactions ( kind, user_id ),
   joins:post_joins ( user_id )
@@ -376,7 +377,7 @@ export function createSupabaseApi(onMutate?: () => void): MovaApi {
       if (input.mediaUrl) {
         const uploaded = await uploadMedia(input.mediaUrl, text(data as Row, 'id'), id);
         if (uploaded) {
-          const { error: mediaError } = await supabase.from('post_media').insert({ post_id: text(data as Row, 'id'), url: uploaded, sort: 0 });
+          const { error: mediaError } = await supabase.from('post_media').insert({ post_id: text(data as Row, 'id'), url: uploaded, sort: 0, ...framingColumns(input.mediaFraming) });
           if (mediaError) fail(mediaError, 'The post went up, but the photo did not.');
         }
       }

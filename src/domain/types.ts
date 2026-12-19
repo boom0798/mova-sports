@@ -75,7 +75,7 @@ export interface Post {
   communityName: string | null;
   moderationStatus: ModerationStatus;
   createdAt: string;
-  media: { id: string; url: string }[];
+  media: { id: string; url: string; framing?: import('./framing').PhotoFraming | null }[];
   author: Pick<Profile, 'id' | 'displayName' | 'username' | 'avatarColor' | 'isDemo' | 'city'> & { avatarUrl?: string | null; coverUrl?: string | null };
   commentCount: number;
   reactions: Record<ReactionKind, number>;
@@ -230,6 +230,7 @@ export interface CreatePostInput {
   body: string;
   communityId: string | null;
   mediaUrl: string | null;
+  mediaFraming?: import('./framing').PhotoFraming | null;
   kind?: PostKind;
   distanceKm?: number | null;
   durationMinutes?: number | null;

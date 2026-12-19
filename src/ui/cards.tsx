@@ -3,6 +3,7 @@ import { CITY_LABEL, SPORT_LABEL } from '../domain/sports';
 import { formatWhen } from '../domain/time';
 import type { EventItem, Post, ReactionKind } from '../domain/types';
 import { Avatar, Card, Pill } from './components';
+import { FramedPhoto } from './framedPhoto';
 import { colors, text } from './theme';
 
 function ago(iso: string): string {
@@ -45,7 +46,7 @@ export function PostCard({
       {post.moderationStatus === 'hidden' ? <Pill label="Hidden" tone="warn" /> : null}
       <Text style={styles.body}>{post.body}</Text>
       {post.media[0]?.url ? (
-        <Image source={{ uri: post.media[0].url }} style={styles.photo} accessibilityLabel="Post photo" />
+        <FramedPhoto url={post.media[0].url} framing={post.media[0].framing} style={styles.photo} label="Post photo" />
       ) : (
         <View style={styles.band} accessibilityLabel={`${SPORT_LABEL[post.sport]} post`} />
       )}

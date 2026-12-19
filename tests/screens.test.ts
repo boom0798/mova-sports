@@ -43,6 +43,17 @@ describe('screens with data', () => {
     expect(source).toContain('<QueryStatus');
   });
 
+  it('lets a post photo be framed on the create screen, and shows that framing on the cards', () => {
+    const create = readFileSync(join(import.meta.dirname, '..', 'app/(main)/create.tsx'), 'utf8');
+    const card = readFileSync(join(import.meta.dirname, '..', 'src/ui/feed.tsx'), 'utf8');
+    const profileCard = readFileSync(join(import.meta.dirname, '..', 'src/ui/cards.tsx'), 'utf8');
+    expect(create).toContain('mediaFraming');
+    expect(create).toContain('<CropEditor');
+    expect(create).toContain("const adjustable = kind === 'post' || kind === 'invite';");
+    expect(card).toContain('framing={post.media[0].framing}');
+    expect(profileCard).toContain('framing={post.media[0].framing}');
+  });
+
   it('the feed no longer says it is empty while it is still loading', () => {
     const source = readFileSync(join(import.meta.dirname, '..', 'app/(main)/(tabs)/feed.tsx'), 'utf8');
     expect(source).toMatch(/posts\.data && !posts\.error && activity\.length === 0/);

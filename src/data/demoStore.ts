@@ -1,3 +1,4 @@
+import { normalizeFraming } from '../domain/framing';
 import { groupProblem } from '../domain/groups';
 import { attendanceBoard, type AttendanceMark, type BoardPerson } from '../domain/rankings';
 import { idempotencyKey, planPush } from '../domain/push';
@@ -401,7 +402,7 @@ export function createDemoApi(storage?: DemoStorage, onMutate?: () => void): Mov
         body: input.body.trim(),
         moderationStatus: 'visible',
         createdAt: new Date().toISOString(),
-        media: input.mediaUrl ? [{ id: `media-${db.nonce}`, url: input.mediaUrl }] : [],
+        media: input.mediaUrl ? [{ id: `media-${db.nonce}`, url: input.mediaUrl, framing: normalizeFraming(input.mediaFraming) }] : [],
         kind: input.kind ?? 'note',
         distanceKm: input.distanceKm ?? null,
         durationMinutes: input.durationMinutes ?? null,

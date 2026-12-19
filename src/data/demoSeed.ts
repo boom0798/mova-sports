@@ -41,7 +41,7 @@ export interface DemoPost {
   body: string;
   moderationStatus: 'visible' | 'hidden';
   createdAt: string;
-  media: { id: string; url: string }[];
+  media: { id: string; url: string; framing?: import('../domain/framing').PhotoFraming | null }[];
   kind?: 'note' | 'activity' | 'invite';
   inviteAt?: string | null;
   invitePlace?: string | null;
