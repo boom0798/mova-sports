@@ -1,0 +1,5 @@
+{"email":"maya_santos@demo.mova.app","pages":[
+ {"name":"b1-create","path":"/create?kind=invite","wait":2500},
+ {"name":"b5-group-new","path":"/community/new","wait":2500},
+ {"name":"b7-group-page","path":"/community/com-apo","wait":2500}
+]}
